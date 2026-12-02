@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#202020">
+<meta name="color-scheme" content="dark">
+<title>Exercise Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root { --bg:#202020; --surface:#2b2b2b; --card:#353535; --fg:#fff; --subtle:#a6a6a6; --border:#454545;
+  --entry:#333; --accent:#5c5c5c; --accent-text:#d0d0d0; --accent-line:#b0b0b0;
+  --good:#6ccb5f; --bad:#ff6b6b; --protein:#f0b44c; --blue:#4ea1ff; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 15px/1.35 "Segoe UI", Roboto, system-ui, sans-serif; min-height: 100vh;
+  padding: env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom)); }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+input { font: inherit; color: var(--fg); background: var(--entry); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; min-width: 0; }
+input:focus { outline: none; border-color: var(--accent-line); }
+header { display: flex; align-items: center; gap: 4px; padding: 10px 8px 6px; }
+header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; margin: 0; }
+.iconbtn { width: 42px; height: 42px; border-radius: 50%; font-size: 22px; color: var(--accent-text); }
+.iconbtn:active { background: var(--surface); }
+#banner { display: none; margin: 0 10px 8px; background: #3a3220; border: 1px solid #6b5a2c; border-radius: 8px; padding: 9px 12px; font-size: 13.5px; align-items: center; gap: 10px; }
+#banner span { flex: 1; } #banner button { color: var(--protein); font-weight: 600; }
+.wd { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 6px; color: var(--subtle); font-size: 12px; text-align: center; margin-bottom: 3px; }
+#cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 0 6px; }
+.day { background: var(--surface); min-height: 54px; border-radius: 4px; padding: 3px 4px; position: relative; border: 2px solid transparent; text-align: left; display: flex; flex-direction: column; }
+.day.out { opacity: .35; }
+.day.today { border-color: color-mix(in srgb, var(--accent-line) 60%, var(--surface)); }
+.day.sel { border-color: var(--accent-line); background: #353535; }
+.day .n { font-size: 12.5px; font-weight: 600; }
+.day.today .n { color: var(--accent-text); }
+.dots { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 3px; align-items: center; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
+.dot.bad { background: var(--bad); }
+.more { font-size: 9.5px; color: var(--subtle); margin-left: 1px; }
+.pg { margin-top: auto; font-size: 10.5px; color: var(--protein); text-align: right; font-weight: 600; }
+.legend { display: flex; gap: 14px; justify-content: center; color: var(--subtle); font-size: 12px; margin: 8px 0 4px; }
+.legend .dot { display: inline-block; margin-right: 4px; vertical-align: 1px; }
+#dayPanel { margin: 10px; background: var(--surface); border-radius: 10px; padding: 12px 14px; }
+#dayTitle { font-size: 17px; font-weight: 600; }
+#daySum { color: var(--subtle); font-size: 13.5px; margin: 2px 0 8px; }
+.grp { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 6px; padding: 9px 10px; margin-top: 6px; }
+.grp .nm { flex: 1; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.grp .dt { color: var(--subtle); font-size: 13px; white-space: nowrap; }
+.grp.failed .nm, .grp.failed .dt { color: #ff9a9a; }
+.grp .x { color: var(--subtle); font-size: 13px; padding: 4px 6px; }
+.prot { margin-top: 10px; border-left: 3px solid var(--protein); padding: 6px 10px; background: var(--card); }
+.prot b { color: var(--protein); }
+.pchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pchip { background: #3a3220; color: var(--protein); border-radius: 12px; padding: 3px 4px 3px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 2px; }
+.pchip button { color: var(--subtle); font-size: 12px; padding: 0 6px; }
+.empty { color: var(--subtle); font-size: 13.5px; padding: 6px 0; }
+#bar { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #1a1a1a; border-top: 1px solid var(--border); z-index: 5; }
+.big { border-radius: 8px; padding: 14px 8px; font-weight: 700; font-size: 16px; background: var(--accent); }
+.big.prot-btn { background: #4a3d1f; color: var(--protein); }
+#scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; z-index: 20; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--border); border-radius: 14px 14px 0 0;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); z-index: 21; transform: translateY(105%); transition: transform .2s ease; max-height: 88vh; overflow-y: auto; }
+.sheet.open { transform: none; }
+.grab { width: 40px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 10px; }
+.sheet h2 { margin: 0 0 2px; font-size: 18px; }
+.sheet .sub { color: var(--subtle); font-size: 13px; margin-bottom: 10px; }
+.lbl { color: var(--subtle); font-size: 13px; margin: 12px 0 5px; }
+.recent { display: flex; flex-wrap: wrap; gap: 6px; }
+.rchip { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 6px 12px; font-size: 14px; }
+.rchip.on { background: var(--accent); border-color: var(--accent-line); }
+.row { display: flex; gap: 8px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { padding: 10px 14px; background: var(--surface); font-weight: 600; }
+.seg button.on { background: var(--accent); }
+.stepper { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.stepper button { width: 44px; height: 44px; font-size: 22px; background: var(--surface); }
+.stepper input { width: 64px; text-align: center; border: 0; border-radius: 0; background: var(--entry); height: 44px; }
+.go { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.go button { padding: 15px; border-radius: 8px; font-weight: 700; font-size: 16px; color: #fff; }
+.done-btn { background: #16a80a; } .fail-btn { background: #d63042; }
+.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.quick button { background: #3a3220; color: var(--protein); border-radius: 6px; padding: 10px 0; font-weight: 600; }
+.add-prot { width: 100%; margin-top: 14px; padding: 14px; border-radius: 8px; font-weight: 700; background: #8a6a1e; color: #fff; }
+.err { color: var(--bad); font-size: 13px; min-height: 18px; margin-top: 4px; }
+.menu-item { display: block; width: 100%; text-align: left; padding: 14px 4px; border-bottom: 1px solid var(--border); font-size: 16px; }
+.menu-item small { display: block; color: var(--subtle); font-size: 12.5px; margin-top: 2px; }
+#toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translate(-50%, 10px); background: #e6e6e6; color: #1a1a1a;
+  border-radius: 20px; padding: 9px 16px; font-size: 14px; opacity: 0; transition: .2s; z-index: 30; display: flex; gap: 14px; align-items: center; pointer-events: none; white-space: nowrap; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#toast button { color: #0b5cad; font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <button class="iconbtn" id="prev" aria-label="Previous month">‹</button>
+  <h1 id="month"></h1>
+  <button class="iconbtn" id="next" aria-label="Next month">›</button>
+  <button class="iconbtn" id="menuBtn" aria-label="Menu">⋮</button>
+</header>
+<div id="banner"><span id="bannerText"></span><button id="bannerExport">Export</button></div>
+<div class="wd"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+<div id="cal"></div>
+<div class="legend"><span><span class="dot"></span>done</span><span><span class="dot bad"></span>missed</span><span style="color:var(--protein)">g = protein</span></div>
+<section id="dayPanel">
+  <div id="dayTitle"></div>
+  <div id="daySum"></div>
+  <div id="dayList"></div>
+  <div class="prot"><b id="protTotal"></b><div class="pchips" id="protChips"></div></div>
+</section>
+<div id="bar">
+  <button class="big" id="addEx">+ Exercise</button>
+  <button class="big prot-btn" id="addProt">+ Protein</button>
+</div>
+
+<div id="scrim"></div>
+<section class="sheet" id="exSheet" aria-label="Log exercise">
+  <div class="grab"></div>
+  <h2>Log exercise</h2><div class="sub" id="exFor"></div>
+  <input id="exName" list="names" placeholder="Pushups" autocomplete="off" style="width:100%">
+  <datalist id="names"></datalist>
+  <div class="recent" id="recent" style="margin-top:8px"></div>
+  <div class="lbl">Each set</div>
+  <div class="row">
+    <div class="stepper"><button data-step="amount" data-d="-1">−</button><input id="exAmount" type="number" inputmode="numeric" min="1" value="10"><button data-step="amount" data-d="1">+</button></div>
+    <div class="seg" id="unitSeg"><button data-u="reps" class="on">Reps</button><button data-u="seconds">Secs</button></div>
+  </div>
+  <div class="lbl">Sets</div>
+  <div class="stepper" style="display:inline-flex"><button data-step="sets" data-d="-1">−</button><input id="exSets" type="number" inputmode="numeric" min="1" max="20" value="1"><button data-step="sets" data-d="1">+</button></div>
+  <div class="err" id="exErr"></div>
+  <div class="go"><button class="done-btn" id="doneBtn">Completed</button><button class="fail-btn" id="failBtn">Failed</button></div>
+</section>
+<section class="sheet" id="protSheet" aria-label="Add protein">
+  <div class="grab"></div>
+  <h2>Add protein</h2><div class="sub" id="protFor"></div>
+  <input id="protGrams" type="number" inputmode="decimal" min="1" placeholder="Grams" style="width:100%;font-size:20px">
+  <div class="quick"><button data-g="10">+10</button><button data-g="20">+20</button><button data-g="30">+30</button><button data-g="40">+40</button></div>
+  <div class="err" id="protErr"></div>
+  <button class="add-prot" id="protAdd">Add</button>
+</section>
+<section class="sheet" id="menuSheet" aria-label="Menu">
+  <div class="grab"></div>
+  <h2>Exercise Tracker</h2><div class="sub">Your data is stored on this phone only.</div>
+  <button class="menu-item" id="exportBtn">Export to file<small id="exportInfo"></small></button>
+  <button class="menu-item" id="importBtn">Import exercise list from PC<small>The file from the PC app's tray menu → Export exercise list for phone</small></button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <button class="menu-item" id="todayBtn">Go to today</button>
+  <div class="sub" id="stats" style="margin-top:12px"></div>
+</section>
+<div id="toast"><span id="toastText"></span><button id="toastUndo" hidden>Undo</button></div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- storage (on this phone)
+const KEY = "exercise-tracker-v1";
+const blank = () => ({log: [], protein: [], exercises: [], deleted: {log: [], protein: []}, lastExport: null, lastExportAt: 0});
+let db = blank();
+try { db = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch (e) { toast("Couldn't save on this phone. Export your data now."); }
+}
+let persistAsked = false;
+function askPersist() {  // ask the browser not to clear this app's storage
+  if (persistAsked || !navigator.storage || !navigator.storage.persist) return;
+  persistAsked = true; navigator.storage.persist().catch(() => {});
+}
+const uid = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "") : Math.random().toString(16).slice(2) + Date.now().toString(16)).slice(0, 16);
+
+// ---------------------------------------------------------------- dates
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromIso = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const todayIso = () => iso(new Date());
+function stampFor(day) {  // local time "YYYY-MM-DDTHH:MM:SS", like the PC app
+  const n = new Date();
+  return `${day}T${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+}
+function niceDay(day) {
+  const d = fromIso(day);
+  const label = `${DAYS[d.getDay()]} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
+  return day === todayIso() ? `Today · ${label}` : label;
+}
+function ago(ms) {
+  const days = Math.floor((Date.now() - ms) / 86400000);
+  return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+}
+
+// ---------------------------------------------------------------- state
+let view = new Date(); view = new Date(view.getFullYear(), view.getMonth(), 1);
+let selected = todayIso();
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const fmtG = g => (Math.round(g * 10) / 10).toString();
+
+// ---------------------------------------------------------------- calendar
+function render() {
+  $("#month").textContent = `${MONTHS[view.getMonth()]} ${view.getFullYear()}`;
+  const byDay = {}, prot = {};
+  for (const e of db.log) (byDay[e.date] = byDay[e.date] || []).push(e);
+  for (const p of db.protein) prot[p.date] = (prot[p.date] || 0) + p.grams;
+  const cal = $("#cal"); cal.innerHTML = "";
+  const first = new Date(view.getFullYear(), view.getMonth(), 1);
+  const start = new Date(first); start.setDate(1 - first.getDay());
+  const last = new Date(view.getFullYear(), view.getMonth() + 1, 0);
+  const weeks = Math.ceil((first.getDay() + last.getDate()) / 7);
+  const today = todayIso();
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const key = iso(d);
+    const b = el("button", "day" + (d.getMonth() !== view.getMonth() ? " out" : "") + (key === today ? " today" : "") + (key === selected ? " sel" : ""));
+    b.append(el("span", "n", d.getDate()));
+    const es = byDay[key] || [];
+    if (es.length) {
+      const done = es.filter(e => e.status === "completed").length, missed = es.length - done;
+      const dots = el("div", "dots");
+      for (let k = 0; k < Math.min(done, 4); k++) dots.append(el("span", "dot"));
+      if (done > 4) dots.append(el("span", "more", "+" + (done - 4)));
+      if (missed) dots.append(el("span", "dot bad"));
+      b.append(dots);
+    }
+    if (prot[key]) b.append(el("span", "pg", fmtG(prot[key]) + "g"));
+    b.onclick = () => { selected = key; if (d.getMonth() !== view.getMonth()) view = new Date(d.getFullYear(), d.getMonth(), 1); render(); };
+    cal.append(b);
+  }
+  renderDay(byDay[selected] || [], db.protein.filter(p => p.date === selected));
+  renderBanner();
+}
+
+function renderDay(entries, prots) {
+  $("#dayTitle").textContent = niceDay(selected);
+  const done = entries.filter(e => e.status === "completed").length, missed = entries.length - done;
+  const total = prots.reduce((a, p) => a + p.grams, 0);
+  $("#daySum").textContent = entries.length ? `${done} done, ${missed} missed` : "Nothing logged yet";
+  const list = $("#dayList"); list.innerHTML = "";
+  // Group like the PC popup: "20 reps · 3 sets", most recent first
+  const groups = new Map();
+  for (const e of entries.slice().sort((a, b) => b.timestamp.localeCompare(a.timestamp))) {
+    const k = `${e.exercise.toLowerCase()}|${e.amount}|${e.unit}|${e.status}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(e);
+  }
+  for (const items of groups.values()) {
+    const e = items[0];
+    const row = el("div", "grp" + (e.status === "failed" ? " failed" : ""));
+    row.append(el("span", "nm", e.exercise),
+      el("span", "dt", `${e.amount} ${e.unit === "reps" ? "reps" : "sec"} · ${items.length} set${items.length === 1 ? "" : "s"}`));
+    const x = el("button", "x", "✕"); x.setAttribute("aria-label", "Remove one set");
+    x.onclick = () => removeEntry("log", items[0]);
+    row.append(x); list.append(row);
+  }
+  $("#protTotal").textContent = `Protein · ${fmtG(total)} g`;
+  const chips = $("#protChips"); chips.innerHTML = "";
+  for (const p of prots) {
+    const c = el("span", "pchip", `${fmtG(p.grams)} g`);
+    const x = el("button", "", "✕"); x.setAttribute("aria-label", "Remove"); x.onclick = () => removeEntry("protein", p);
+    c.append(x); chips.append(c);
+  }
+}
+
+function renderBanner() {
+  const fresh = unexported();
+  // Only nag once something has waited more than a week to reach the PC.
+  const waiting = [...db.log, ...db.protein].filter(e => (e.added || 0) > db.lastExportAt).map(e => e.added);
+  const show = fresh > 0 && Date.now() - Math.min(...waiting) > 7 * 86400000;
+  $("#banner").style.display = show ? "flex" : "none";
+  if (show) $("#bannerText").textContent = `${fresh} entr${fresh === 1 ? "y isn't" : "ies aren't"} on your PC yet` + (db.lastExportAt ? ` · last export ${ago(db.lastExportAt)}` : "");
+}
+const unexported = () => db.log.filter(e => (e.added || 0) > db.lastExportAt).length + db.protein.filter(p => (p.added || 0) > db.lastExportAt).length;
+
+// ---------------------------------------------------------------- removing (with undo)
+let undoFn = null;
+function removeEntry(kind, entry) {
+  db[kind] = db[kind].filter(e => e.id !== entry.id);
+  db.deleted[kind].push(entry.id);  // so the PC removes it too on the next import
+  save(); render();
+  undoFn = () => { db[kind].push(entry); db.deleted[kind] = db.deleted[kind].filter(id => id !== entry.id); save(); render(); };
+  toast(kind === "log" ? `Removed 1 set of ${entry.exercise}` : `Removed ${fmtG(entry.grams)} g`, true);
+}
+
+// ---------------------------------------------------------------- sheets
+let openSheetEl = null;
+function openSheet(id) {
+  closeSheet(); openSheetEl = $(id);
+  $("#scrim").style.display = "block"; requestAnimationFrame(() => openSheetEl.classList.add("open"));
+  history.pushState({sheet: id}, "");
+}
+function closeSheet(fromBack) {
+  if (!openSheetEl) return;
+  openSheetEl.classList.remove("open"); $("#scrim").style.display = "none"; openSheetEl = null;
+  if (!fromBack && history.state && history.state.sheet) history.back();
+}
+window.addEventListener("popstate", () => closeSheet(true));  // Android back button closes sheets
+$("#scrim").onclick = () => closeSheet();
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+
+// exercise sheet
+let unit = "reps";
+function names() {  // saved list + everything logged on the phone, most recent first
+  const seen = new Map();
+  for (const e of db.log.slice().sort((a, b) => b.timestamp.localeCompare(a.timestamp))) if (!seen.has(e.exercise.toLowerCase())) seen.set(e.exercise.toLowerCase(), e.exercise);
+  for (const n of db.exercises) if (!seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n);
+  return [...seen.values()];
+}
+function setUnit(u) { unit = u; document.querySelectorAll("#unitSeg button").forEach(b => b.classList.toggle("on", b.dataset.u === u)); }
+function lastFor(name) {
+  const hits = db.log.filter(e => e.exercise.toLowerCase() === name.toLowerCase());
+  return hits.sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
+}
+function pick(name) {
+  $("#exName").value = name;
+  const l = lastFor(name);
+  if (l) { $("#exAmount").value = l.amount; setUnit(l.unit); }
+  document.querySelectorAll(".rchip").forEach(c => c.classList.toggle("on", c.textContent === name));
+}
+$("#addEx").onclick = () => {
+  $("#exFor").textContent = `For ${niceDay(selected)}`;
+  const all = names();
+  const dl = $("#names"); dl.innerHTML = ""; for (const n of all) { const o = el("option"); o.value = n; dl.append(o); }
+  const rec = $("#recent"); rec.innerHTML = "";
+  for (const n of all.slice(0, 8)) { const c = el("button", "rchip", n); c.onclick = () => pick(n); rec.append(c); }
+  $("#exErr").textContent = ""; $("#exSets").value = 1;
+  if (all[0] && !$("#exName").value) pick(all[0]); else if ($("#exName").value) pick($("#exName").value);
+  openSheet("#exSheet");
+};
+document.querySelectorAll("#unitSeg button").forEach(b => b.onclick = () => setUnit(b.dataset.u));
+document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+  const inp = b.dataset.step === "amount" ? $("#exAmount") : $("#exSets");
+  const max = b.dataset.step === "sets" ? 20 : 9999;
+  const step = b.dataset.step === "amount" && unit === "seconds" ? 5 : 1;
+  inp.value = Math.max(1, Math.min(max, (parseInt(inp.value, 10) || 0) + step * +b.dataset.d));
+});
+$("#exName").addEventListener("change", () => { const n = $("#exName").value.trim(); if (n) pick(n); });
+function logEx(status) {
+  const name = $("#exName").value.trim(), amount = parseInt($("#exAmount").value, 10), sets = parseInt($("#exSets").value, 10);
+  if (!name) { $("#exErr").textContent = "Enter an exercise"; return; }
+  if (!(amount >= 1 && amount <= 9999)) { $("#exErr").textContent = "Amount must be 1–9999"; return; }
+  if (!(sets >= 1 && sets <= 20)) { $("#exErr").textContent = "Sets must be 1–20"; return; }
+  const known = names().find(n => n.toLowerCase() === name.toLowerCase()) || name;  // keep one spelling
+  const stamp = stampFor(selected), now = Date.now();
+  for (let i = 0; i < sets; i++)
+    db.log.push({id: uid(), timestamp: stamp, date: selected, exercise: known, amount, unit, status, added: now});
+  save(); askPersist(); closeSheet(); render();
+  toast(`${status === "completed" ? "Logged" : "Logged as missed"}: ${known} · ${sets} set${sets === 1 ? "" : "s"}`);
+}
+$("#doneBtn").onclick = () => logEx("completed");
+$("#failBtn").onclick = () => logEx("failed");
+$("#exName").addEventListener("input", () => { $("#exErr").textContent = ""; });
+
+// protein sheet
+$("#addProt").onclick = () => {
+  $("#protFor").textContent = `For ${niceDay(selected)}`;
+  $("#protGrams").value = ""; $("#protErr").textContent = "";
+  openSheet("#protSheet"); setTimeout(() => $("#protGrams").focus(), 250);
+};
+document.querySelectorAll(".quick button").forEach(b => b.onclick = () => {
+  $("#protGrams").value = (parseFloat($("#protGrams").value) || 0) + +b.dataset.g; $("#protErr").textContent = "";
+});
+function addProtein() {
+  const g = Math.round(parseFloat($("#protGrams").value) * 10) / 10;
+  if (!(g > 0 && g <= 1000)) { $("#protErr").textContent = "Enter grams (1–1000)"; return; }
+  const stamp = stampFor(selected);
+  db.protein.push({id: uid(), timestamp: stamp, date: selected, grams: g, added: Date.now()});
+  save(); askPersist(); closeSheet(); render(); toast(`Added ${fmtG(g)} g protein`);
+}
+$("#protAdd").onclick = addProtein;
+$("#protGrams").addEventListener("keydown", e => { if (e.key === "Enter") addProtein(); });
+$("#protGrams").addEventListener("input", () => { $("#protErr").textContent = ""; });
+
+// ---------------------------------------------------------------- menu: export / import
+$("#menuBtn").onclick = () => {
+  $("#exportInfo").textContent = db.lastExportAt ? `Last exported ${ago(db.lastExportAt)} · ${unexported()} new since` : "Never exported yet";
+  $("#stats").textContent = `${db.log.length} sets and ${db.protein.length} protein entries on this phone · ${db.exercises.length} exercises from your PC`;
+  openSheet("#menuSheet");
+};
+$("#todayBtn").onclick = () => { selected = todayIso(); view = new Date(); view = new Date(view.getFullYear(), view.getMonth(), 1); closeSheet(); render(); };
+async function exportData() {
+  const payload = {
+    app: "exercise-reminder-phone", version: 1, exported_at: new Date().toISOString(),
+    log: db.log.map(({added, ...e}) => e), protein: db.protein.map(({added, ...p}) => p),
+    deleted: db.deleted,
+  };
+  const name = `exercise-phone-${todayIso()}.json`;
+  const blob = new Blob([JSON.stringify(payload, null, 1)], {type: "application/json"});
+  const file = new File([blob], name, {type: "application/json"});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})) {
+      await navigator.share({files: [file], title: "Exercise tracker export"});
+    } else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") return;  // closed the share menu: not exported
+    toast("Couldn't export. Try again."); return;
+  }
+  db.lastExportAt = Date.now(); db.lastExport = name; save(); closeSheet(); render();
+  toast("Exported. On your PC: tray icon → Import from phone");
+}
+$("#exportBtn").onclick = exportData;
+$("#bannerExport").onclick = exportData;
+$("#importBtn").onclick = () => $("#importFile").click();
+$("#importFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (data.app !== "exercise-reminder-pc" || !Array.isArray(data.exercises)) throw new Error("wrong file");
+    const have = new Set(db.exercises.map(n => n.toLowerCase()));
+    let added = 0;
+    for (const n of data.exercises) if (typeof n === "string" && n.trim() && !have.has(n.trim().toLowerCase())) { db.exercises.push(n.trim()); have.add(n.trim().toLowerCase()); added++; }
+    save(); closeSheet(); toast(`Added ${added} exercise${added === 1 ? "" : "s"} from your PC`);
+  } catch (err) { toast("That isn't an exercise list from the PC app"); }
+};
+
+// ---------------------------------------------------------------- misc
+let toastTimer;
+function toast(text, undo = false) {
+  $("#toastText").textContent = text; $("#toastUndo").hidden = !undo;
+  $("#toast").classList.add("show"); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("#toast").classList.remove("show"); undoFn = null; }, undo ? 5000 : 2600);
+}
+$("#toastUndo").onclick = () => { if (undoFn) undoFn(); undoFn = null; $("#toast").classList.remove("show"); };
+$("#prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); };
+$("#next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });  // new day after midnight
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+render();
+</script>
+</body>
+</html>
