@@ -16,4 +16,9 @@ stored on the phone only. Works offline once installed.
   list for phone…
 
 Your data never goes to GitHub: this repository holds only the app's code.
-After changing files, bump `VERSION` in `sw.js` so phones pick up the update.
+- **⋮ → Check for updates**: installs a newer version if there is one and restarts the app.
+  The app also checks quietly when it opens and shows an "Update available" bar.
+  Updating never touches your logged data.
+
+**Releasing a new version:** bump `APP_VERSION` in `index.html`, `version` (and `notes`)
+in `version.json`, and `VERSION` in `sw.js`, then push.

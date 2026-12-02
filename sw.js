@@ -1,6 +1,6 @@
 // Offline support: keep the app's own files on the phone so it opens without internet.
 // Your logged data lives in the phone's storage, not here. Bump VERSION when files change.
-const VERSION = "v2";
+const VERSION = "v3";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
 self.addEventListener("install", e => {
@@ -12,9 +12,12 @@ self.addEventListener("activate", e => {
 });
 // Network first (so updates arrive when online), falling back to the saved copy offline.
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  if (url.pathname.endsWith("version.json")) return;  // update checks always go to the site
   e.respondWith(
-    fetch(e.request).then(res => {
+    // "no-cache": ask the site whether the file changed, so updates show up right away
+    fetch(e.request.url, {cache: "no-cache", credentials: "same-origin"}).then(res => {
       const copy = res.clone();
       caches.open(VERSION).then(c => c.put(e.request, copy));
       return res;
