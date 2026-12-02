@@ -1,6 +1,6 @@
 {
   "name": "Exercise Tracker",
-  "short_name": "Exercise",
+  "short_name": "Exercise Tracker",
   "description": "Log exercises and protein on your phone. Data stays on the phone; export to the PC app.",
   "start_url": "./",
   "scope": "./",

@@ -1,6 +1,6 @@
 // Offline support: keep the app's own files on the phone so it opens without internet.
 // Your logged data lives in the phone's storage, not here. Bump VERSION when files change.
-const VERSION = "v1";
+const VERSION = "v2";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
 self.addEventListener("install", e => {
