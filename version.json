@@ -1,4 +1,4 @@
 {
-  "version": "1.2",
-  "notes": "Optional weight (lb or kg) when logging an exercise"
+  "version": "1.3",
+  "notes": "One Log button (Failed removed)"
 }

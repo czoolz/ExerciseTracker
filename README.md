@@ -6,7 +6,7 @@ stored on the phone only. Works offline once installed.
 **Open:** https://czoolz.github.io/ExerciseTracker/ in Chrome on Android, then ⋮ → Install app.
 
 - **+ Exercise**: pick an exercise, reps or seconds, amount, optional weight (lb or kg; empty
-  = bodyweight) and sets, then Completed or Failed.
+  = bodyweight) and sets, then Log.
   Logs to the selected day (tap a day on the calendar to back-fill).
 - **+ Protein**: grams for the selected day.
 - **✕** removes one set (Undo for 5 seconds).
