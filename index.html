@@ -49,7 +49,7 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 #daySum { color: var(--subtle); font-size: 13.5px; margin: 2px 0 8px; }
 .grp { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 6px; padding: 9px 10px; margin-top: 6px; }
 .grp .nm { flex: 1; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-.grp .dt { color: var(--subtle); font-size: 13px; white-space: nowrap; }
+.grp .dt { color: var(--subtle); font-size: 13px; text-align: right; }
 .grp.failed .nm, .grp.failed .dt { color: #ff9a9a; }
 .grp .x { color: var(--subtle); font-size: 13px; padding: 4px 6px; }
 .prot { margin-top: 10px; border-left: 3px solid var(--protein); padding: 6px 10px; background: var(--card); }
@@ -79,6 +79,8 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 .seg button.on { background: var(--accent); }
 .stepper { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
 .stepper button { width: 44px; height: 44px; font-size: 22px; background: var(--surface); }
+.opt { color: #7d7d7d; font-size: 12px; }
+.clearw { color: var(--subtle); font-size: 13px; padding: 8px 4px; }
 .stepper input { width: 64px; text-align: center; border: 0; border-radius: 0; background: var(--entry); height: 44px; }
 .go { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
 .go button { padding: 15px; border-radius: 8px; font-weight: 700; font-size: 16px; color: #fff; }
@@ -129,6 +131,12 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
   <div class="row">
     <div class="stepper"><button data-step="amount" data-d="-1">−</button><input id="exAmount" type="number" inputmode="numeric" min="1" value="10"><button data-step="amount" data-d="1">+</button></div>
     <div class="seg" id="unitSeg"><button data-u="reps" class="on">Reps</button><button data-u="seconds">Secs</button></div>
+  </div>
+  <div class="lbl">Weight <span class="opt">optional · empty = bodyweight</span></div>
+  <div class="row">
+    <div class="stepper"><button data-step="weight" data-d="-1">−</button><input id="exWeight" type="number" inputmode="decimal" min="0" step="0.5" placeholder="—"><button data-step="weight" data-d="1">+</button></div>
+    <div class="seg" id="wUnitSeg"><button data-w="lb" class="on">lb</button><button data-w="kg">kg</button></div>
+    <button class="clearw" id="clearWeight">Clear</button>
   </div>
   <div class="lbl">Sets</div>
   <div class="stepper" style="display:inline-flex"><button data-step="sets" data-d="-1">−</button><input id="exSets" type="number" inputmode="numeric" min="1" max="20" value="1"><button data-step="sets" data-d="1">+</button></div>
@@ -244,7 +252,7 @@ function renderDay(entries, prots) {
   // Group like the PC popup: "20 reps · 3 sets", most recent first
   const groups = new Map();
   for (const e of entries.slice().sort((a, b) => b.timestamp.localeCompare(a.timestamp))) {
-    const k = `${e.exercise.toLowerCase()}|${e.amount}|${e.unit}|${e.status}`;
+    const k = `${e.exercise.toLowerCase()}|${e.amount}|${e.unit}|${e.status}|${e.weight ?? ""}|${e.weight_unit ?? ""}`;
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(e);
   }
@@ -252,7 +260,7 @@ function renderDay(entries, prots) {
     const e = items[0];
     const row = el("div", "grp" + (e.status === "failed" ? " failed" : ""));
     row.append(el("span", "nm", e.exercise),
-      el("span", "dt", `${e.amount} ${e.unit === "reps" ? "reps" : "sec"} · ${items.length} set${items.length === 1 ? "" : "s"}`));
+      el("span", "dt", `${e.amount} ${e.unit === "reps" ? "reps" : "sec"}${weightText(e)} · ${items.length} set${items.length === 1 ? "" : "s"}`));
     const x = el("button", "x", "✕"); x.setAttribute("aria-label", "Remove one set");
     x.onclick = () => removeEntry("log", items[0]);
     row.append(x); list.append(row);
@@ -310,6 +318,8 @@ function names() {  // saved list + everything logged on the phone, most recent 
   for (const n of db.exercises) if (!seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n);
   return [...seen.values()];
 }
+function setWUnit(u) { db.weightUnit = u; document.querySelectorAll("#wUnitSeg button").forEach(b => b.classList.toggle("on", b.dataset.w === u)); }
+const weightText = e => e.weight != null ? ` @ ${fmtG(e.weight)} ${e.weight_unit || "lb"}` : "";
 function setUnit(u) { unit = u; document.querySelectorAll("#unitSeg button").forEach(b => b.classList.toggle("on", b.dataset.u === u)); }
 function lastFor(name) {
   const hits = db.log.filter(e => e.exercise.toLowerCase() === name.toLowerCase());
@@ -318,7 +328,11 @@ function lastFor(name) {
 function pick(name) {
   $("#exName").value = name;
   const l = lastFor(name);
-  if (l) { $("#exAmount").value = l.amount; setUnit(l.unit); }
+  if (l) {
+    $("#exAmount").value = l.amount; setUnit(l.unit);
+    $("#exWeight").value = l.weight != null ? l.weight : "";  // same weight as last time
+    if (l.weight_unit) setWUnit(l.weight_unit);
+  } else $("#exWeight").value = "";
   document.querySelectorAll(".rchip").forEach(c => c.classList.toggle("on", c.textContent === name));
 }
 $("#addEx").onclick = () => {
@@ -332,7 +346,19 @@ $("#addEx").onclick = () => {
   openSheet("#exSheet");
 };
 document.querySelectorAll("#unitSeg button").forEach(b => b.onclick = () => setUnit(b.dataset.u));
+document.querySelectorAll("#wUnitSeg button").forEach(b => b.onclick = () => { setWUnit(b.dataset.w); save(); });
+setWUnit(db.weightUnit || "lb");
+$("#clearWeight").onclick = () => { $("#exWeight").value = ""; };
 document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+  if (b.dataset.step === "weight") {  // 5 lb / 2.5 kg steps; down past zero = no weight
+    const step = (db.weightUnit || "lb") === "kg" ? 2.5 : 5;
+    const cur = parseFloat($("#exWeight").value);
+    let next = (isNaN(cur) ? 0 : cur) + step * +b.dataset.d;
+    if (isNaN(cur) && +b.dataset.d < 0) return;
+    next = Math.round(next * 10) / 10;
+    $("#exWeight").value = next > 0 ? next : "";
+    return;
+  }
   const inp = b.dataset.step === "amount" ? $("#exAmount") : $("#exSets");
   const max = b.dataset.step === "sets" ? 20 : 9999;
   const step = b.dataset.step === "amount" && unit === "seconds" ? 5 : 1;
@@ -344,12 +370,17 @@ function logEx(status) {
   if (!name) { $("#exErr").textContent = "Enter an exercise"; return; }
   if (!(amount >= 1 && amount <= 9999)) { $("#exErr").textContent = "Amount must be 1–9999"; return; }
   if (!(sets >= 1 && sets <= 20)) { $("#exErr").textContent = "Sets must be 1–20"; return; }
+  const wRaw = $("#exWeight").value.trim();
+  const weight = wRaw === "" ? null : Math.round(parseFloat(wRaw) * 100) / 100;
+  if (weight !== null && !(weight > 0 && weight <= 2000)) { $("#exErr").textContent = "Weight must be empty or 0–2000"; return; }
+  const wunit = db.weightUnit || "lb";
   const known = names().find(n => n.toLowerCase() === name.toLowerCase()) || name;  // keep one spelling
   const stamp = stampFor(selected), now = Date.now();
   for (let i = 0; i < sets; i++)
-    db.log.push({id: uid(), timestamp: stamp, date: selected, exercise: known, amount, unit, status, added: now});
+    db.log.push(Object.assign({id: uid(), timestamp: stamp, date: selected, exercise: known, amount, unit, status, added: now},
+                              weight !== null ? {weight, weight_unit: wunit} : {}));
   save(); askPersist(); closeSheet(); render();
-  toast(`${status === "completed" ? "Logged" : "Logged as missed"}: ${known} · ${sets} set${sets === 1 ? "" : "s"}`);
+  toast(`${status === "completed" ? "Logged" : "Logged as missed"}: ${known}${weight !== null ? ` @ ${fmtG(weight)} ${wunit}` : ""} · ${sets} set${sets === 1 ? "" : "s"}`);
 }
 $("#doneBtn").onclick = () => logEx("completed");
 $("#failBtn").onclick = () => logEx("failed");
@@ -436,7 +467,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rend
 // ---------------------------------------------------------------- updates
 // version.json on the site says which version is newest. Updating clears the saved copy
 // of the app's files and reloads; logged data (stored separately) is never touched.
-const APP_VERSION = "1.1";
+const APP_VERSION = "1.2";
 const isNewer = (a, b) => {
   const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {

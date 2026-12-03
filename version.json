@@ -1,4 +1,4 @@
 {
-  "version": "1.1",
-  "notes": "Check for updates button in the ⋮ menu"
+  "version": "1.2",
+  "notes": "Optional weight (lb or kg) when logging an exercise"
 }
