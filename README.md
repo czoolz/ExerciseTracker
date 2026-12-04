@@ -9,6 +9,8 @@ stored on the phone only. Works offline once installed.
   = bodyweight) and sets, then Log.
   Logs to the selected day (tap a day on the calendar to back-fill).
 - **+ Protein**: grams for the selected day.
+- **Creatine**: +5 g or +10 g for the selected day (at most 10 g a day).
+- **Calendar**: days with more than 5 sets turn green; more than 10 get a gold ★.
 - **✕** removes one set (Undo for 5 seconds).
 - **⋮ → Export to file**: share the file to Google Drive / email / USB, then on the PC:
   tray icon → Phone → Import from phone… Importing the same file twice adds nothing;
