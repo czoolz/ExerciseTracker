@@ -120,7 +120,7 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 <div id="banner"><span id="bannerText"></span><button id="bannerExport">Export</button></div>
 <div class="wd"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
 <div id="cal"></div>
-<div class="legend"><span><span class="dot"></span>sets</span><span id="legendMissed" hidden><span class="dot bad"></span>missed</span><span><span class="swatch"></span>6+ sets</span><span style="color:var(--gold)">★ 11+</span><span style="color:var(--protein)">g protein</span><span style="color:var(--creatine)">g creatine</span></div>
+<div class="legend"><span><span class="dot"></span>sets</span><span id="legendMissed" hidden><span class="dot bad"></span>missed</span><span><span class="swatch"></span>6+ sets</span><span style="color:var(--gold)">★ 10+</span><span style="color:var(--protein)">g protein</span><span style="color:var(--creatine)">g creatine</span></div>
 <section id="dayPanel">
   <div id="dayTitle"></div>
   <div id="daySum"></div>
@@ -251,7 +251,7 @@ function render() {
     if (es.length) {
       const done = es.filter(e => e.status === "completed").length, missed = es.length - done;
       if (done > 5) b.classList.add("busy");                          // more than 5 sets
-      if (done > 10) b.append(el("span", "star", "★"));               // more than 10: gold star
+      if (done >= 10) b.append(el("span", "star", "★"));              // 10 or more: gold star
       const dots = el("div", "dots");
       for (let k = 0; k < Math.min(done, 4); k++) dots.append(el("span", "dot"));
       if (done > 4) dots.append(el("span", "more", "+" + (done - 4)));
@@ -524,7 +524,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rend
 // ---------------------------------------------------------------- updates
 // version.json on the site says which version is newest. Updating clears the saved copy
 // of the app's files and reloads; logged data (stored separately) is never touched.
-const APP_VERSION = "1.4.1";
+const APP_VERSION = "1.4.2";
 const isNewer = (a, b) => {
   const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
