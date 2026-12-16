@@ -12,6 +12,10 @@ stored on the phone only. Works offline once installed.
 - **+ Protein**: grams for the selected day.
 - **Creatine**: +5 g or +10 g for the selected day (at most 10 g a day).
 - **Calendar**: days with more than 5 sets turn green; 10 or more get a gold ★.
+- **Body-part colors**: exercises and calendar dots are colored Legs (green), Arms (sky
+  blue), Shoulders (orange), Back (blue), Core (yellow), Chest (red), Other (gray). The
+  body part comes from your PC library (re-export the exercise list from the PC), else a
+  guess from the name; tap a different one under "Body part" when logging to change it.
 - **✕** removes one set (Undo for 5 seconds).
 - **⋮ → Export to file**: share the file to Google Drive / email / USB, then on the PC:
   tray icon → Phone → Import from phone… Importing the same file twice adds nothing;

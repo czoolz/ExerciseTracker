@@ -44,7 +44,9 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 .day.today .n { color: var(--accent-text); }
 .dots { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 3px; align-items: center; }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
-.dot.bad { background: var(--bad); }
+.dot.bad { background: none; box-shadow: inset 0 0 0 1.5px var(--bad); }  /* missed: hollow red ring */
+.legend.parts { margin-bottom: 0; }
+.legend.parts .dot { width: 8px; height: 8px; }
 .more { font-size: 9.5px; color: var(--subtle); margin-left: 1px; }
 .pg { margin-left: auto; font-size: 10.5px; color: var(--protein); text-align: right; font-weight: 600; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; padding: 0 8px; color: var(--subtle); font-size: 12px; margin: 8px 0 4px; }
@@ -52,7 +54,7 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 #dayPanel { margin: 10px; background: var(--surface); border-radius: 10px; padding: 12px 14px; }
 #dayTitle { font-size: 17px; font-weight: 600; }
 #daySum { color: var(--subtle); font-size: 13.5px; margin: 2px 0 8px; }
-.grp { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 6px; padding: 9px 10px; margin-top: 6px; }
+.grp { display: flex; align-items: center; gap: 8px; background: color-mix(in srgb, var(--gc, #8a8a8a) 13%, var(--card)); border-left: 4px solid var(--gc, #8a8a8a); border-radius: 6px; padding: 9px 10px 9px 8px; margin-top: 6px; }
 .grp .nm { flex: 1; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .grp .dt { color: var(--subtle); font-size: 13px; text-align: right; }
 .grp.failed .nm, .grp.failed .dt { color: #ff9a9a; }
@@ -91,9 +93,13 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 .exrow { display: block; width: 100%; text-align: left; padding: 9px 12px; border-bottom: 1px solid #3a3a3a; }
 .exrow:last-child { border-bottom: 0; }
 .exrow .en { font-weight: 600; display: block; }
-.exrow .el { color: var(--subtle); font-size: 12.5px; display: block; margin-top: 1px; }
+.exrow .en::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gc, #8a8a8a); margin-right: 8px; vertical-align: 1px; }
+.exrow .el { padding-left: 17px;  color: var(--subtle); font-size: 12.5px; display: block; margin-top: 1px; }
 .exrow.on { background: var(--accent); }
 .exrow.on .el { color: #e0e0e0; }
+.parts-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.parts-seg button { border-radius: 14px; padding: 6px 11px; font-size: 13.5px; background: #333; border: 1px solid #444; color: #ddd; }
+.parts-seg button.on { background: color-mix(in srgb, var(--gc) 30%, #2b2b2b); border-color: var(--gc); color: #fff; font-weight: 600; }
 .exempty { color: var(--subtle); font-size: 13.5px; padding: 12px; }
 .row { display: flex; gap: 8px; align-items: center; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
@@ -130,7 +136,8 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 <div id="banner"><span id="bannerText"></span><button id="bannerExport">Export</button></div>
 <div class="wd"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
 <div id="cal"></div>
-<div class="legend"><span><span class="dot"></span>sets</span><span id="legendMissed" hidden><span class="dot bad"></span>missed</span><span><span class="swatch"></span>6+ sets</span><span style="color:var(--gold)">★ 10+</span><span style="color:var(--protein)">g protein</span><span style="color:var(--creatine)">g creatine</span></div>
+<div class="legend parts" id="partsLegend"></div>
+<div class="legend"><span id="legendMissed" hidden><span class="dot bad"></span>missed</span><span><span class="swatch"></span>6+ sets</span><span style="color:var(--gold)">★ 10+</span><span style="color:var(--protein)">g protein</span><span style="color:var(--creatine)">g creatine</span></div>
 <section id="dayPanel">
   <div id="dayTitle"></div>
   <div id="daySum"></div>
@@ -156,6 +163,8 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
   </div>
   <div class="listhead"><span>Your exercises</span><span id="exCount"></span></div>
   <div class="exlist" id="exList"></div>
+  <div class="lbl">Body part</div>
+  <div class="parts-seg" id="partSeg"></div>
   <div class="lbl">Each set</div>
   <div class="row">
     <div class="stepper"><button data-step="amount" data-d="-1">−</button><input id="exAmount" type="number" inputmode="numeric" min="1" value="10"><button data-step="amount" data-d="1">+</button></div>
@@ -200,12 +209,55 @@ const blank = () => ({log: [], protein: [], creatine: [], exercises: [], deleted
 let db = blank();
 try { db = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
 db.creatine = db.creatine || [];
+db.groups = db.groups || {};      // body part you picked on the phone, by lower-case name
+db.pcGroups = db.pcGroups || {};  // body part from the PC's exercise library
 db.deleted = Object.assign({log: [], protein: [], creatine: []}, db.deleted);
 const CREATINE_MAX = 10;  // grams per day
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
   catch (e) { toast("Couldn't save on this phone. Export your data now."); }
 }
+// ---------------------------------------------------------------- body parts (same colors as the PC builder)
+const PARTS = {Legs: "#3fbf6f", Arms: "#4fc3f7", Shoulders: "#ef9532", Back: "#4a8fe8", Core: "#e0b020", Chest: "#e5605c", Other: "#8a8a8a"};
+const PART_ORDER = Object.keys(PARTS);
+const GUESS = [  // checked in order; the first match wins
+  [/romanian|\brdl\b|stiff.?leg|leg (curl|press|extension)|hamstring|calf|calves|glute|hip thrust/i, "Legs"],
+  [/leg raise|knee raise|plank|crunch|sit.?ups?\b|russian twist|mountain climb|hollow|dead.?bug|v.?ups?\b|bicycle|oblique|flutter|toe touch|\babs?\b|abdomin|ab wheel|rollout|wood.?chop|pallof|side bend/i, "Core"],
+  [/shoulder|overhead press|military|lateral raise|side raise|front raise|rear delt|reverse fl|face pull|delt|arnold|upright row|pike push/i, "Shoulders"],
+  [/tricep|bicep|curl|skull|hammer|forearm|wrist|kickback/i, "Arms"],
+  [/push.?ups?\b|bench|chest|\bfly|\bflyes?\b|\bpec|\bdips?\b/i, "Chest"],
+  [/\brows?\b|rowing|pull.?ups?\b|chin.?ups?\b|pull.?down|\blats?\b|superman|back extension|shrug|deadlift|good morning/i, "Back"],
+  [/squat|lunge|\blegs?\b|step.?ups?\b|wall sit|box jump|bridge|swing|tibialis|adductor|abductor|\bquad|jump/i, "Legs"],
+];
+function partOf(name) {
+  const k = (name || "").trim().toLowerCase();
+  if (!k) return "Other";
+  const own = db.groups[k] || db.pcGroups[k];
+  if (own && PARTS[own]) return own;
+  for (const [re, part] of GUESS) if (re.test(k)) return part;
+  return "Other";
+}
+const partColor = name => PARTS[partOf(name)];
+function renderPartsLegend() {
+  const box = $("#partsLegend"); box.innerHTML = "";
+  for (const p of PART_ORDER.filter(p => p !== "Other")) {
+    const s = el("span"); const d = el("span", "dot"); d.style.background = PARTS[p];
+    s.append(d, p); box.append(s);
+  }
+}
+function dayDots(entries) {  // up to 4 dots: every body part gets one, the rest by how many sets
+  const count = new Map();
+  for (const e of entries) { const p = partOf(e.exercise); count.set(p, (count.get(p) || 0) + 1); }
+  const parts = [...count.keys()].sort((a, b) => count.get(b) - count.get(a) || PART_ORDER.indexOf(a) - PART_ORDER.indexOf(b));
+  const n = Math.min(4, entries.length), out = parts.slice(0, n), left = new Map(count);
+  for (const p of out) left.set(p, left.get(p) - 1);
+  while (out.length < n) {
+    const p = parts.reduce((best, q) => left.get(q) > left.get(best) ? q : best, parts[0]);
+    out.push(p); left.set(p, left.get(p) - 1);
+  }
+  return out.sort((a, b) => PART_ORDER.indexOf(a) - PART_ORDER.indexOf(b));
+}
+
 let persistAsked = false;
 function askPersist() {  // ask the browser not to clear this app's storage
   if (persistAsked || !navigator.storage || !navigator.storage.persist) return;
@@ -266,7 +318,7 @@ function render() {
       if (done > 5) b.classList.add("busy");                          // more than 5 sets
       if (done >= 10) b.append(el("span", "star", "★"));              // 10 or more: gold star
       const dots = el("div", "dots");
-      for (let k = 0; k < Math.min(done, 4); k++) dots.append(el("span", "dot"));
+      for (const p of dayDots(es.filter(e => e.status === "completed"))) { const d = el("span", "dot"); d.style.background = PARTS[p]; d.title = p; dots.append(d); }
       if (done > 4) dots.append(el("span", "more", "+" + (done - 4)));
       if (missed) { dots.append(el("span", "dot bad")); anyMissed = true; }
       b.append(dots);
@@ -302,6 +354,7 @@ function renderDay(entries, prots) {
   for (const items of groups.values()) {
     const e = items[0];
     const row = el("div", "grp" + (e.status === "failed" ? " failed" : ""));
+    row.style.setProperty("--gc", partColor(e.exercise));
     row.append(el("span", "nm", e.exercise),
       el("span", "dt", `${e.amount} ${e.unit === "reps" ? "reps" : "sec"}${weightText(e)} · ${items.length} set${items.length === 1 ? "" : "s"}`));
     const x = el("button", "x", "✕"); x.setAttribute("aria-label", "Remove one set");
@@ -399,7 +452,7 @@ function applyLast(name) {  // amount, unit and weight from last time
 }
 function pick(name) {
   $("#exName").value = name; exFilter = "";
-  applyLast(name);
+  applyLast(name); syncPart();
   const row = renderExList();
   if (row) {  // keep the picked one in view without jumping the whole sheet
     const box = $("#exList");
@@ -426,6 +479,7 @@ function renderExList() {  // every exercise, most recent first
   for (const n of shown) {
     const on = n.toLowerCase() === current;
     const row = el("button", "exrow" + (on ? " on" : ""));
+    row.style.setProperty("--gc", partColor(n));
     row.append(el("span", "en", n), el("span", "el", lastText(n)));
     row.onclick = () => { $("#exName").blur(); pick(n); };
     box.append(row);
@@ -436,17 +490,31 @@ function renderExList() {  // every exercise, most recent first
 function clearExForm() {
   $("#exName").value = ""; exFilter = ""; $("#exAmount").value = 10; setUnit("reps");
   $("#exWeight").value = ""; $("#exSets").value = 1; updateLogLabel();
-  $("#exErr").textContent = ""; renderExList(); $("#exList").scrollTop = 0;
+  $("#exErr").textContent = ""; syncPart(); renderExList(); $("#exList").scrollTop = 0;
   $("#exName").focus();
 }
 $("#exClear").onclick = clearExForm;
+let sheetPart = "Other";  // body part shown in the sheet for the typed or picked name
+function renderPartSeg() {
+  const box = $("#partSeg"); box.innerHTML = "";
+  for (const p of PART_ORDER) {
+    const b = el("button", p === sheetPart ? "on" : "", p); b.style.setProperty("--gc", PARTS[p]);
+    b.onclick = () => {
+      sheetPart = p; renderPartSeg();
+      const k = $("#exName").value.trim().toLowerCase();
+      if (k && names().some(n => n.toLowerCase() === k)) { db.groups[k] = p; save(); renderExList(); render(); }
+    };
+    box.append(b);
+  }
+}
+function syncPart() { sheetPart = partOf($("#exName").value); renderPartSeg(); }
 $("#addEx").onclick = () => {
   $("#exFor").textContent = `For ${niceDay(selected)}`;
   const all = names();
   $("#exErr").textContent = ""; $("#exSets").value = 1; updateLogLabel();
   exFilter = ""; $("#exList").scrollTop = 0;
   if (all[0] && !$("#exName").value) pick(all[0]); else if ($("#exName").value) pick($("#exName").value);
-  else renderExList();
+  else { renderExList(); syncPart(); }
   openSheet("#exSheet");
 };
 document.querySelectorAll("#unitSeg button").forEach(b => b.onclick = () => setUnit(b.dataset.u));
@@ -479,6 +547,7 @@ function logEx(status) {
   if (weight !== null && !(weight > 0 && weight <= 2000)) { $("#exErr").textContent = "Weight must be empty or 0–2000"; return; }
   const wunit = db.weightUnit || "lb";
   const known = names().find(n => n.toLowerCase() === name.toLowerCase()) || name;  // keep one spelling
+  if (sheetPart !== partOf(known)) db.groups[known.toLowerCase()] = sheetPart;  // body part you picked
   const stamp = stampFor(selected), now = Date.now();
   for (let i = 0; i < sets; i++)
     db.log.push(Object.assign({id: uid(), timestamp: stamp, date: selected, exercise: known, amount, unit, status, added: now},
@@ -497,6 +566,7 @@ $("#exName").addEventListener("input", () => {
   $("#exErr").textContent = ""; exFilter = $("#exName").value.trim().toLowerCase();
   const exact = names().find(n => n.toLowerCase() === exFilter);
   if (exact) applyLast(exact);  // typed a known name in full
+  syncPart();
   renderExList(); $("#exList").scrollTop = 0;
 });
 $("#exName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#exName").blur(); } });
@@ -565,6 +635,9 @@ $("#importFile").onchange = async e => {
     const have = new Set(db.exercises.map(n => n.toLowerCase()));
     let added = 0;
     for (const n of data.exercises) if (typeof n === "string" && n.trim() && !have.has(n.trim().toLowerCase())) { db.exercises.push(n.trim()); have.add(n.trim().toLowerCase()); added++; }
+    if (data.groups && typeof data.groups === "object")  // body parts from the PC library (older files have none)
+      for (const [n, g] of Object.entries(data.groups)) if (typeof g === "string") db.pcGroups[n.trim().toLowerCase()] = PARTS[g] ? g : "Other";
+    render();
     save(); closeSheet(); toast(`Added ${added} exercise${added === 1 ? "" : "s"} from your PC`);
   } catch (err) { toast("That isn't an exercise list from the PC app"); }
 };
@@ -583,7 +656,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rend
 // ---------------------------------------------------------------- updates
 // version.json on the site says which version is newest. Updating clears the saved copy
 // of the app's files and reloads; logged data (stored separately) is never touched.
-const APP_VERSION = "1.5";
+const APP_VERSION = "1.6";
 const isNewer = (a, b) => {
   const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
@@ -633,6 +706,7 @@ function showUpdated() {  // after an update: say what's new, once
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 $("#versionInfo").textContent = `Version ${APP_VERSION}`;
+renderPartsLegend();
 render();
 showUpdated();
 setTimeout(() => checkForUpdates(false), 1500);  // quiet check each time the app opens
