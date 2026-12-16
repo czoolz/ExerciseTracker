@@ -82,9 +82,19 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 .sheet h2 { margin: 0 0 2px; font-size: 18px; }
 .sheet .sub { color: var(--subtle); font-size: 13px; margin-bottom: 10px; }
 .lbl { color: var(--subtle); font-size: 13px; margin: 12px 0 5px; }
-.recent { display: flex; flex-wrap: wrap; gap: 6px; }
-.rchip { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 6px 12px; font-size: 14px; }
-.rchip.on { background: var(--accent); border-color: var(--accent-line); }
+.namebox { position: relative; }
+.namebox input { width: 100%; padding-right: 44px; }
+.namebox .clr { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; color: var(--subtle); font-size: 16px; border-radius: 50%; }
+.namebox .clr:active { background: var(--surface); }
+.listhead { display: flex; justify-content: space-between; color: var(--subtle); font-size: 13px; margin: 10px 0 5px; }
+.exlist { max-height: 228px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.exrow { display: block; width: 100%; text-align: left; padding: 9px 12px; border-bottom: 1px solid #3a3a3a; }
+.exrow:last-child { border-bottom: 0; }
+.exrow .en { font-weight: 600; display: block; }
+.exrow .el { color: var(--subtle); font-size: 12.5px; display: block; margin-top: 1px; }
+.exrow.on { background: var(--accent); }
+.exrow.on .el { color: #e0e0e0; }
+.exempty { color: var(--subtle); font-size: 13.5px; padding: 12px; }
 .row { display: flex; gap: 8px; align-items: center; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
 .seg button { padding: 10px 14px; background: var(--surface); font-weight: 600; }
@@ -140,9 +150,12 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 <section class="sheet" id="exSheet" aria-label="Log exercise">
   <div class="grab"></div>
   <h2>Log exercise</h2><div class="sub" id="exFor"></div>
-  <input id="exName" list="names" placeholder="Pushups" autocomplete="off" style="width:100%">
-  <datalist id="names"></datalist>
-  <div class="recent" id="recent" style="margin-top:8px"></div>
+  <div class="namebox">
+    <input id="exName" placeholder="Type or pick below" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+    <button class="clr" id="exClear" aria-label="Clear the form">✕</button>
+  </div>
+  <div class="listhead"><span>Your exercises</span><span id="exCount"></span></div>
+  <div class="exlist" id="exList"></div>
   <div class="lbl">Each set</div>
   <div class="row">
     <div class="stepper"><button data-step="amount" data-d="-1">−</button><input id="exAmount" type="number" inputmode="numeric" min="1" value="10"><button data-step="amount" data-d="1">+</button></div>
@@ -376,24 +389,64 @@ function lastFor(name) {
   const hits = db.log.filter(e => e.exercise.toLowerCase() === name.toLowerCase());
   return hits.sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
 }
-function pick(name) {
-  $("#exName").value = name;
+function applyLast(name) {  // amount, unit and weight from last time
   const l = lastFor(name);
   if (l) {
     $("#exAmount").value = l.amount; setUnit(l.unit);
     $("#exWeight").value = l.weight != null ? l.weight : "";  // same weight as last time
     if (l.weight_unit) setWUnit(l.weight_unit);
   } else $("#exWeight").value = "";
-  document.querySelectorAll(".rchip").forEach(c => c.classList.toggle("on", c.textContent === name));
 }
+function pick(name) {
+  $("#exName").value = name; exFilter = "";
+  applyLast(name);
+  const row = renderExList();
+  if (row) {  // keep the picked one in view without jumping the whole sheet
+    const box = $("#exList");
+    if (row.offsetTop < box.scrollTop || row.offsetTop + row.offsetHeight > box.scrollTop + box.clientHeight)
+      box.scrollTop = row.offsetTop - 4;
+  }
+}
+function lastText(name) {  // "20 reps @ 25 lb · Dec 12", or where the name came from
+  const l = lastFor(name);
+  if (!l) return "From your PC · not logged here yet";
+  const d = fromIso(l.date);
+  const when = l.date === todayIso() ? "today" : `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
+  return `Last: ${l.amount} ${l.unit === "reps" ? "reps" : "sec"}${weightText(l)} · ${when}`;
+}
+let exFilter = "";  // only what's being typed narrows the list (not a picked or prefilled name)
+function renderExList() {  // every exercise, most recent first
+  const all = names(), q = exFilter, current = $("#exName").value.trim().toLowerCase();
+  const shown = q ? all.filter(n => n.toLowerCase().includes(q)) : all;
+  const box = $("#exList"); box.innerHTML = "";
+  $("#exCount").textContent = q ? `${shown.length} of ${all.length}` : `${all.length}`;
+  if (!all.length) { box.append(el("div", "exempty", "Exercises you log show up here.")); return; }
+  if (!shown.length) { box.append(el("div", "exempty", `No match: “${$("#exName").value.trim()}” will be added as a new exercise.`)); return; }
+  let picked = null;
+  for (const n of shown) {
+    const on = n.toLowerCase() === current;
+    const row = el("button", "exrow" + (on ? " on" : ""));
+    row.append(el("span", "en", n), el("span", "el", lastText(n)));
+    row.onclick = () => { $("#exName").blur(); pick(n); };
+    box.append(row);
+    if (on) picked = row;
+  }
+  return picked;
+}
+function clearExForm() {
+  $("#exName").value = ""; exFilter = ""; $("#exAmount").value = 10; setUnit("reps");
+  $("#exWeight").value = ""; $("#exSets").value = 1; updateLogLabel();
+  $("#exErr").textContent = ""; renderExList(); $("#exList").scrollTop = 0;
+  $("#exName").focus();
+}
+$("#exClear").onclick = clearExForm;
 $("#addEx").onclick = () => {
   $("#exFor").textContent = `For ${niceDay(selected)}`;
   const all = names();
-  const dl = $("#names"); dl.innerHTML = ""; for (const n of all) { const o = el("option"); o.value = n; dl.append(o); }
-  const rec = $("#recent"); rec.innerHTML = "";
-  for (const n of all.slice(0, 8)) { const c = el("button", "rchip", n); c.onclick = () => pick(n); rec.append(c); }
   $("#exErr").textContent = ""; $("#exSets").value = 1; updateLogLabel();
+  exFilter = ""; $("#exList").scrollTop = 0;
   if (all[0] && !$("#exName").value) pick(all[0]); else if ($("#exName").value) pick($("#exName").value);
+  else renderExList();
   openSheet("#exSheet");
 };
 document.querySelectorAll("#unitSeg button").forEach(b => b.onclick = () => setUnit(b.dataset.u));
@@ -415,7 +468,7 @@ document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
   const step = b.dataset.step === "amount" && unit === "seconds" ? 5 : 1;
   inp.value = Math.max(1, Math.min(max, (parseInt(inp.value, 10) || 0) + step * +b.dataset.d));
 });
-$("#exName").addEventListener("change", () => { const n = $("#exName").value.trim(); if (n) pick(n); });
+
 function logEx(status) {
   const name = $("#exName").value.trim(), amount = parseInt($("#exAmount").value, 10), sets = parseInt($("#exSets").value, 10);
   if (!name) { $("#exErr").textContent = "Enter an exercise"; return; }
@@ -440,7 +493,13 @@ function updateLogLabel() {  // "Log 3 sets"
 }
 $("#exSets").addEventListener("input", updateLogLabel);
 document.querySelectorAll("[data-step=sets]").forEach(b => b.addEventListener("click", updateLogLabel));
-$("#exName").addEventListener("input", () => { $("#exErr").textContent = ""; });
+$("#exName").addEventListener("input", () => {
+  $("#exErr").textContent = ""; exFilter = $("#exName").value.trim().toLowerCase();
+  const exact = names().find(n => n.toLowerCase() === exFilter);
+  if (exact) applyLast(exact);  // typed a known name in full
+  renderExList(); $("#exList").scrollTop = 0;
+});
+$("#exName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#exName").blur(); } });
 
 // protein sheet
 $("#addProt").onclick = () => {
@@ -524,7 +583,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rend
 // ---------------------------------------------------------------- updates
 // version.json on the site says which version is newest. Updating clears the saved copy
 // of the app's files and reloads; logged data (stored separately) is never touched.
-const APP_VERSION = "1.4.2";
+const APP_VERSION = "1.5";
 const isNewer = (a, b) => {
   const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
