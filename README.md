@@ -9,6 +9,9 @@ stored on the phone only. Works offline once installed.
   the form) or type a new one, then reps or seconds, amount, optional weight (lb or kg; empty
   = bodyweight) and sets, then Log.
   Logs to the selected day (tap a day on the calendar to back-fill).
+- **Bike rides**: an exercise named like "Bike Ride" or "Cycling" asks for distance (mi or
+  km) and time instead of reps, weight and sets. The day shows the distance, time, average
+  speed and the month's ride count and total, and the calendar day gets a 🚲.
 - **+ Protein**: grams for the selected day.
 - **Creatine**: +5 g or +10 g for the selected day (at most 10 g a day).
 - **Calendar**: days with more than 5 sets turn green; 10 or more get a gold ★.

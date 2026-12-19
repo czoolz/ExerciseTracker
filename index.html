@@ -100,6 +100,16 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 .parts-seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .parts-seg button { border-radius: 14px; padding: 6px 11px; font-size: 13.5px; background: #333; border: 1px solid #444; color: #ddd; }
 .parts-seg button.on { background: color-mix(in srgb, var(--gc) 30%, #2b2b2b); border-color: var(--gc); color: #fff; font-weight: 600; }
+.bikebox { background: #232f3a; border: 1px solid #34506a; border-radius: 8px; padding: 4px 12px 12px; margin-top: 12px; }
+.bikebox .lbl:first-child { margin-top: 8px; }
+.bikebox .tm { display: flex; align-items: center; gap: 6px; }
+.bikebox .tm input { width: 64px; text-align: center; height: 44px; }
+.bikebox .tm span { color: var(--subtle); }
+.bikebox .tm button { width: 40px; height: 44px; border-radius: 6px; background: var(--surface); font-size: 20px; border: 1px solid var(--border); }
+.speed { margin-top: 10px; color: #9fd0ff; font-size: 14px; min-height: 18px; }
+.bike-badge { position: absolute; top: 2px; right: 3px; font-size: 11px; line-height: 1; }
+.star + .bike-badge, .bike-badge.with-star { right: 16px; }
+.ride { display: block; color: #9fd0ff; font-size: 12.5px; font-weight: 400; margin-top: 2px; }
 .exempty { color: var(--subtle); font-size: 13.5px; padding: 12px; }
 .row { display: flex; gap: 8px; align-items: center; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
@@ -137,7 +147,7 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 <div class="wd"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
 <div id="cal"></div>
 <div class="legend parts" id="partsLegend"></div>
-<div class="legend"><span id="legendMissed" hidden><span class="dot bad"></span>missed</span><span><span class="swatch"></span>6+ sets</span><span style="color:var(--gold)">★ 10+</span><span style="color:var(--protein)">g protein</span><span style="color:var(--creatine)">g creatine</span></div>
+<div class="legend"><span id="legendMissed" hidden><span class="dot bad"></span>missed</span><span><span class="swatch"></span>6+ sets</span><span style="color:var(--gold)">★ 10+</span><span>🚲 bike ride</span><span style="color:var(--protein)">g protein</span><span style="color:var(--creatine)">g creatine</span></div>
 <section id="dayPanel">
   <div id="dayTitle"></div>
   <div id="daySum"></div>
@@ -165,6 +175,23 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
   <div class="exlist" id="exList"></div>
   <div class="lbl">Body part</div>
   <div class="parts-seg" id="partSeg"></div>
+  <div id="bikeFields" hidden>
+    <div class="bikebox">
+      <div class="lbl">🚲 Distance</div>
+      <div class="row">
+        <div class="stepper"><button data-step="dist" data-d="-1">−</button><input id="bkDist" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0"><button data-step="dist" data-d="1">+</button></div>
+        <div class="seg" id="dUnitSeg"><button data-du="mi" class="on">mi</button><button data-du="km">km</button></div>
+      </div>
+      <div class="lbl">Time</div>
+      <div class="tm">
+        <input id="bkH" type="number" inputmode="numeric" min="0" max="23" placeholder="0"><span>h</span>
+        <input id="bkM" type="number" inputmode="numeric" min="0" max="59" placeholder="0"><span>min</span>
+        <button data-tm="-5">−5</button><button data-tm="5">+5</button>
+      </div>
+      <div class="speed" id="bkSpeed"></div>
+    </div>
+  </div>
+  <div id="strengthFields">
   <div class="lbl">Each set</div>
   <div class="row">
     <div class="stepper"><button data-step="amount" data-d="-1">−</button><input id="exAmount" type="number" inputmode="numeric" min="1" value="10"><button data-step="amount" data-d="1">+</button></div>
@@ -178,6 +205,7 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
   </div>
   <div class="lbl">Sets</div>
   <div class="stepper" style="display:inline-flex"><button data-step="sets" data-d="-1">−</button><input id="exSets" type="number" inputmode="numeric" min="1" max="20" value="1"><button data-step="sets" data-d="1">+</button></div>
+  </div>
   <div class="err" id="exErr"></div>
   <div class="go"><button class="done-btn" id="doneBtn">Log 1 set</button></div>
 </section>
@@ -227,7 +255,7 @@ const GUESS = [  // checked in order; the first match wins
   [/tricep|bicep|curl|skull|hammer|forearm|wrist|kickback/i, "Arms"],
   [/push.?ups?\b|bench|chest|\bfly|\bflyes?\b|\bpec|\bdips?\b/i, "Chest"],
   [/\brows?\b|rowing|pull.?ups?\b|chin.?ups?\b|pull.?down|\blats?\b|superman|back extension|shrug|deadlift|good morning/i, "Back"],
-  [/squat|lunge|\blegs?\b|step.?ups?\b|wall sit|box jump|bridge|swing|tibialis|adductor|abductor|\bquad|jump/i, "Legs"],
+  [/squat|lunge|bike|biking|bicycl|cycling|spin class|\blegs?\b|step.?ups?\b|wall sit|box jump|bridge|swing|tibialis|adductor|abductor|\bquad|jump/i, "Legs"],
 ];
 function partOf(name) {
   const k = (name || "").trim().toLowerCase();
@@ -317,6 +345,7 @@ function render() {
       const done = es.filter(e => e.status === "completed").length, missed = es.length - done;
       if (done > 5) b.classList.add("busy");                          // more than 5 sets
       if (done >= 10) b.append(el("span", "star", "★"));              // 10 or more: gold star
+      if (es.some(e => isRide(e) && e.status === "completed")) b.append(el("span", "bike-badge" + (done >= 10 ? " with-star" : ""), "🚲"));
       const dots = el("div", "dots");
       for (const p of dayDots(es.filter(e => e.status === "completed"))) { const d = el("span", "dot"); d.style.background = PARTS[p]; d.title = p; dots.append(d); }
       if (done > 4) dots.append(el("span", "more", "+" + (done - 4)));
@@ -342,12 +371,13 @@ function renderDay(entries, prots) {
   $("#dayTitle").textContent = niceDay(selected);
   const done = entries.filter(e => e.status === "completed").length, missed = entries.length - done;
   const total = prots.reduce((a, p) => a + p.grams, 0);
-  $("#daySum").textContent = entries.length ? `${done} set${done === 1 ? "" : "s"}` + (missed ? `, ${missed} missed` : "") : "Nothing logged yet";
+  const rides = entries.filter(e => isRide(e) && e.status === "completed").length, sets = done - rides;
+  $("#daySum").textContent = entries.length ? [sets && `${sets} set${sets === 1 ? "" : "s"}`, rides && `${rides} bike ride${rides === 1 ? "" : "s"}`, missed && `${missed} missed`].filter(Boolean).join(", ") : "Nothing logged yet";
   const list = $("#dayList"); list.innerHTML = "";
   // Group like the PC popup: "20 reps · 3 sets", most recent first
   const groups = new Map();
   for (const e of entries.slice().sort((a, b) => b.timestamp.localeCompare(a.timestamp))) {
-    const k = `${e.exercise.toLowerCase()}|${e.amount}|${e.unit}|${e.status}|${e.weight ?? ""}|${e.weight_unit ?? ""}`;
+    const k = isRide(e) ? `ride|${e.id}` : `${e.exercise.toLowerCase()}|${e.amount}|${e.unit}|${e.status}|${e.weight ?? ""}|${e.weight_unit ?? ""}`;
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(e);
   }
@@ -355,9 +385,12 @@ function renderDay(entries, prots) {
     const e = items[0];
     const row = el("div", "grp" + (e.status === "failed" ? " failed" : ""));
     row.style.setProperty("--gc", partColor(e.exercise));
-    row.append(el("span", "nm", e.exercise),
+    if (isRide(e)) {  // bike ride: distance, time, speed and how this month is going
+      const nm = el("span", "nm", "🚲 " + e.exercise); nm.append(el("span", "ride", rideExtra(e)));
+      row.append(nm, el("span", "dt", rideText(e)));
+    } else row.append(el("span", "nm", e.exercise),
       el("span", "dt", `${e.amount} ${e.unit === "reps" ? "reps" : "sec"}${weightText(e)} · ${items.length} set${items.length === 1 ? "" : "s"}`));
-    const x = el("button", "x", "✕"); x.setAttribute("aria-label", "Remove one set");
+    const x = el("button", "x", "✕"); x.setAttribute("aria-label", isRide(e) ? "Remove this ride" : "Remove one set");
     x.onclick = () => removeEntry("log", items[0]);
     row.append(x); list.append(row);
   }
@@ -437,6 +470,40 @@ function names() {  // saved list + everything logged on the phone, most recent 
 }
 function setWUnit(u) { db.weightUnit = u; document.querySelectorAll("#wUnitSeg button").forEach(b => b.classList.toggle("on", b.dataset.w === u)); }
 const weightText = e => e.weight != null ? ` @ ${fmtG(e.weight)} ${e.weight_unit || "lb"}` : "";
+// ---- bike rides: distance + time instead of reps, weight and sets
+const isBike = name => /\b(bike|biking|bicycl\w*|cycling|cycle|spin class|bike ride)\b/i.test(name || "");
+const isRide = e => e.distance != null;
+function hmm(sec) {  // 4500 -> "1:15", 2700 -> "45 min"
+  const m = Math.round(sec / 60), h = Math.floor(m / 60);
+  return h ? `${h}:${String(m % 60).padStart(2, "0")}` : `${m} min`;
+}
+function speedOf(dist, sec, du) {  // average speed, or null
+  return dist > 0 && sec > 0 ? `${(dist / (sec / 3600)).toFixed(1)} ${du === "km" ? "km/h" : "mph"}` : null;
+}
+const rideText = e => `${fmtG(e.distance)} ${e.distance_unit || "mi"} in ${hmm(e.amount)}`;
+function rideExtra(e) {  // "Avg 14.2 mph · ride 3 this month · 38.4 mi this month"
+  const ym = e.date.slice(0, 7), du = e.distance_unit || "mi";
+  const rides = db.log.filter(x => isRide(x) && x.date.slice(0, 7) === ym && x.status === "completed")
+    .sort((a, b) => a.timestamp.localeCompare(b.timestamp) || a.added - b.added);
+  const toUnit = x => (x.distance_unit || "mi") === du ? x.distance : du === "km" ? x.distance * 1.609344 : x.distance / 1.609344;
+  const total = rides.reduce((t, x) => t + toUnit(x), 0);
+  const n = rides.indexOf(e) + 1, sp = speedOf(e.distance, e.amount, du);
+  return [sp && `Avg ${sp}`, n > 0 && `ride ${n} of ${rides.length} this month`, rides.length > 1 && `${fmtG(Math.round(total * 10) / 10)} ${du} this month`].filter(Boolean).join(" · ");
+}
+let bikeMode = false;
+function setDUnit(u) { db.distUnit = u; document.querySelectorAll("#dUnitSeg button").forEach(b => b.classList.toggle("on", b.dataset.du === u)); updateSpeed(); }
+function bikeSecs() { return ((parseInt($("#bkH").value, 10) || 0) * 60 + (parseInt($("#bkM").value, 10) || 0)) * 60; }
+function setBikeSecs(sec) { const m = Math.round(sec / 60); $("#bkH").value = Math.floor(m / 60) || ""; $("#bkM").value = m % 60 || (m ? "0" : ""); }
+function updateSpeed() {
+  const sp = speedOf(parseFloat($("#bkDist").value), bikeSecs(), db.distUnit || "mi");
+  $("#bkSpeed").textContent = sp ? `Average speed: ${sp}` : "Enter distance and time to see your average speed";
+}
+function syncMode() {  // bike ride → distance/time; anything else → reps, weight, sets
+  bikeMode = isBike($("#exName").value);
+  $("#bikeFields").hidden = !bikeMode; $("#strengthFields").hidden = bikeMode;
+  if (bikeMode) updateSpeed();
+  updateLogLabel();
+}
 function setUnit(u) { unit = u; document.querySelectorAll("#unitSeg button").forEach(b => b.classList.toggle("on", b.dataset.u === u)); }
 function lastFor(name) {
   const hits = db.log.filter(e => e.exercise.toLowerCase() === name.toLowerCase());
@@ -444,6 +511,12 @@ function lastFor(name) {
 }
 function applyLast(name) {  // amount, unit and weight from last time
   const l = lastFor(name);
+  if (isBike(name)) {  // last ride's distance and time
+    const r = db.log.filter(e => isRide(e) && e.exercise.toLowerCase() === name.toLowerCase()).sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
+    if (r) { $("#bkDist").value = r.distance; setDUnit(r.distance_unit || "mi"); setBikeSecs(r.amount); }
+    else { $("#bkDist").value = ""; $("#bkH").value = ""; $("#bkM").value = ""; }
+    return;
+  }
   if (l) {
     $("#exAmount").value = l.amount; setUnit(l.unit);
     $("#exWeight").value = l.weight != null ? l.weight : "";  // same weight as last time
@@ -452,7 +525,7 @@ function applyLast(name) {  // amount, unit and weight from last time
 }
 function pick(name) {
   $("#exName").value = name; exFilter = "";
-  applyLast(name); syncPart();
+  applyLast(name); syncPart(); syncMode();
   const row = renderExList();
   if (row) {  // keep the picked one in view without jumping the whole sheet
     const box = $("#exList");
@@ -465,6 +538,7 @@ function lastText(name) {  // "20 reps @ 25 lb · Dec 12", or where the name cam
   if (!l) return "From your PC · not logged here yet";
   const d = fromIso(l.date);
   const when = l.date === todayIso() ? "today" : `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
+  if (isRide(l)) return `Last: ${rideText(l)} · ${when}`;
   return `Last: ${l.amount} ${l.unit === "reps" ? "reps" : "sec"}${weightText(l)} · ${when}`;
 }
 let exFilter = "";  // only what's being typed narrows the list (not a picked or prefilled name)
@@ -490,7 +564,8 @@ function renderExList() {  // every exercise, most recent first
 function clearExForm() {
   $("#exName").value = ""; exFilter = ""; $("#exAmount").value = 10; setUnit("reps");
   $("#exWeight").value = ""; $("#exSets").value = 1; updateLogLabel();
-  $("#exErr").textContent = ""; syncPart(); renderExList(); $("#exList").scrollTop = 0;
+  $("#bkDist").value = ""; $("#bkH").value = ""; $("#bkM").value = "";
+  $("#exErr").textContent = ""; syncPart(); syncMode(); renderExList(); $("#exList").scrollTop = 0;
   $("#exName").focus();
 }
 $("#exClear").onclick = clearExForm;
@@ -514,14 +589,23 @@ $("#addEx").onclick = () => {
   $("#exErr").textContent = ""; $("#exSets").value = 1; updateLogLabel();
   exFilter = ""; $("#exList").scrollTop = 0;
   if (all[0] && !$("#exName").value) pick(all[0]); else if ($("#exName").value) pick($("#exName").value);
-  else { renderExList(); syncPart(); }
+  else { renderExList(); syncPart(); syncMode(); }
   openSheet("#exSheet");
 };
 document.querySelectorAll("#unitSeg button").forEach(b => b.onclick = () => setUnit(b.dataset.u));
 document.querySelectorAll("#wUnitSeg button").forEach(b => b.onclick = () => { setWUnit(b.dataset.w); save(); });
 setWUnit(db.weightUnit || "lb");
 $("#clearWeight").onclick = () => { $("#exWeight").value = ""; };
+document.querySelectorAll("#dUnitSeg button").forEach(b => b.onclick = () => { setDUnit(b.dataset.du); save(); });
+setDUnit(db.distUnit || "mi");
+["#bkDist", "#bkH", "#bkM"].forEach(id => $(id).addEventListener("input", updateSpeed));
+document.querySelectorAll("[data-tm]").forEach(b => b.onclick = () => { setBikeSecs(Math.max(0, bikeSecs() + +b.dataset.tm * 60)); updateSpeed(); });
 document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+  if (b.dataset.step === "dist") {  // 0.5 steps
+    const cur = parseFloat($("#bkDist").value) || 0;
+    const next = Math.max(0, Math.round((cur + 0.5 * +b.dataset.d) * 10) / 10);
+    $("#bkDist").value = next || ""; updateSpeed(); return;
+  }
   if (b.dataset.step === "weight") {  // 5 lb / 2.5 kg steps; down past zero = no weight
     const step = (db.weightUnit || "lb") === "kg" ? 2.5 : 5;
     const cur = parseFloat($("#exWeight").value);
@@ -537,9 +621,21 @@ document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
   inp.value = Math.max(1, Math.min(max, (parseInt(inp.value, 10) || 0) + step * +b.dataset.d));
 });
 
+function logRide(name, status) {
+  const dist = Math.round(parseFloat($("#bkDist").value) * 100) / 100, secs = bikeSecs(), du = db.distUnit || "mi";
+  if (!(dist > 0 && dist <= 1000)) { $("#exErr").textContent = "Enter the distance"; return; }
+  if (!(secs >= 60 && secs <= 24 * 3600)) { $("#exErr").textContent = "Enter the time (hours and minutes)"; return; }
+  const known = names().find(n => n.toLowerCase() === name.toLowerCase()) || name;
+  if (sheetPart !== partOf(known)) db.groups[known.toLowerCase()] = sheetPart;
+  db.log.push({id: uid(), timestamp: stampFor(selected), date: selected, exercise: known, amount: secs, unit: "seconds", status, added: Date.now(), distance: dist, distance_unit: du});
+  save(); askPersist(); closeSheet(); render();
+  const sp = speedOf(dist, secs, du);
+  toast(`Logged: ${known} · ${fmtG(dist)} ${du} in ${hmm(secs)}${sp ? ` · ${sp}` : ""}`);
+}
 function logEx(status) {
   const name = $("#exName").value.trim(), amount = parseInt($("#exAmount").value, 10), sets = parseInt($("#exSets").value, 10);
   if (!name) { $("#exErr").textContent = "Enter an exercise"; return; }
+  if (bikeMode) return logRide(name, status);
   if (!(amount >= 1 && amount <= 9999)) { $("#exErr").textContent = "Amount must be 1–9999"; return; }
   if (!(sets >= 1 && sets <= 20)) { $("#exErr").textContent = "Sets must be 1–20"; return; }
   const wRaw = $("#exWeight").value.trim();
@@ -557,6 +653,7 @@ function logEx(status) {
 }
 $("#doneBtn").onclick = () => logEx("completed");
 function updateLogLabel() {  // "Log 3 sets"
+  if (bikeMode) { $("#doneBtn").textContent = "Log ride"; return; }
   const n = Math.max(1, parseInt($("#exSets").value, 10) || 1);
   $("#doneBtn").textContent = `Log ${n} set${n === 1 ? "" : "s"}`;
 }
@@ -566,7 +663,7 @@ $("#exName").addEventListener("input", () => {
   $("#exErr").textContent = ""; exFilter = $("#exName").value.trim().toLowerCase();
   const exact = names().find(n => n.toLowerCase() === exFilter);
   if (exact) applyLast(exact);  // typed a known name in full
-  syncPart();
+  syncPart(); syncMode();
   renderExList(); $("#exList").scrollTop = 0;
 });
 $("#exName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#exName").blur(); } });
@@ -656,7 +753,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rend
 // ---------------------------------------------------------------- updates
 // version.json on the site says which version is newest. Updating clears the saved copy
 // of the app's files and reloads; logged data (stored separately) is never touched.
-const APP_VERSION = "1.6";
+const APP_VERSION = "1.7";
 const isNewer = (a, b) => {
   const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
