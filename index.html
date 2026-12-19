@@ -233,7 +233,7 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 "use strict";
 // ---------------------------------------------------------------- storage (on this phone)
 const KEY = "exercise-tracker-v1";
-const blank = () => ({log: [], protein: [], creatine: [], exercises: [], deleted: {log: [], protein: [], creatine: []}, lastExport: null, lastExportAt: 0});
+const blank = () => ({log: [], protein: [], creatine: [], exercises: [], groups: {}, pcGroups: {}, deleted: {log: [], protein: [], creatine: []}, lastExport: null, lastExportAt: 0});
 let db = blank();
 try { db = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
 db.creatine = db.creatine || [];
