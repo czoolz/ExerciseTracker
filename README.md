@@ -12,6 +12,8 @@ stored on the phone only. Works offline once installed.
 - **Bike rides**: an exercise named like "Bike Ride" or "Cycling" asks for distance (mi or
   km) and time instead of reps, weight and sets. The day shows the distance, time, average
   speed and the month's ride count and total, and the calendar day gets a 🚲.
+- **Day panels**: one panel per exercise; sets with different reps or weights get their own
+  line inside it, each with its own ✕.
 - **+ Protein**: grams for the selected day.
 - **Creatine**: +5 g or +10 g for the selected day (at most 10 g a day).
 - **Calendar**: days with more than 5 sets turn green; 10 or more get a gold ★.

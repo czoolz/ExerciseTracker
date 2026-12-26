@@ -59,6 +59,13 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 .grp .dt { color: var(--subtle); font-size: 13px; text-align: right; }
 .grp.failed .nm, .grp.failed .dt { color: #ff9a9a; }
 .grp .x { color: var(--subtle); font-size: 13px; padding: 4px 6px; }
+/* one panel per exercise; a line for each weight or rep count */
+.grp.multi { flex-direction: column; align-items: stretch; gap: 0; padding-bottom: 4px; }
+.grp .gh { display: flex; align-items: baseline; gap: 8px; padding-right: 6px; margin-bottom: 2px; }
+.grp .gh .tot { color: var(--subtle); font-size: 12.5px; }
+.grp .gl { display: flex; align-items: center; gap: 8px; border-top: 1px solid rgba(255,255,255,.07); padding: 3px 0 3px 10px; }
+.grp .gl .dt { flex: 1; text-align: left; font-size: 13.5px; color: #cfcfcf; }
+.grp .gl.failed .dt { color: #ff9a9a; }
 .prot { margin-top: 10px; border-left: 3px solid var(--protein); padding: 6px 10px; background: var(--card); }
 .prot b { color: var(--protein); }
 .pchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -374,14 +381,34 @@ function renderDay(entries, prots) {
   const rides = entries.filter(e => isRide(e) && e.status === "completed").length, sets = done - rides;
   $("#daySum").textContent = entries.length ? [sets && `${sets} set${sets === 1 ? "" : "s"}`, rides && `${rides} bike ride${rides === 1 ? "" : "s"}`, missed && `${missed} missed`].filter(Boolean).join(", ") : "Nothing logged yet";
   const list = $("#dayList"); list.innerHTML = "";
-  // Group like the PC popup: "20 reps · 3 sets", most recent first
-  const groups = new Map();
-  for (const e of entries.slice().sort((a, b) => b.timestamp.localeCompare(a.timestamp))) {
-    const k = isRide(e) ? `ride|${e.id}` : `${e.exercise.toLowerCase()}|${e.amount}|${e.unit}|${e.status}|${e.weight ?? ""}|${e.weight_unit ?? ""}`;
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(e);
+  // One panel per exercise (most recently logged first). Inside it, sets with the same
+  // reps and weight share a line: "15 reps @ 15 lb · 2 sets", in the order you did them.
+  const panels = new Map();
+  for (const e of entries.slice().sort((a, b) => b.timestamp.localeCompare(a.timestamp) || (b.added || 0) - (a.added || 0))) {
+    const pk = isRide(e) ? `ride|${e.id}` : e.exercise.toLowerCase();
+    if (!panels.has(pk)) panels.set(pk, new Map());
+    const lk = `${e.amount}|${e.unit}|${e.status}|${e.weight ?? ""}|${e.weight_unit ?? ""}`;
+    const lines = panels.get(pk);
+    if (!lines.has(lk)) lines.set(lk, []);
+    lines.get(lk).push(e);
   }
-  for (const items of groups.values()) {
+  const setText = (e, n) => `${e.amount} ${e.unit === "reps" ? "reps" : "sec"}${weightText(e)} · ${n} set${n === 1 ? "" : "s"}`;
+  for (const [pk, lineMap] of panels) {
+    if (lineMap.size > 1) {  // same exercise, different weights or reps: one panel, a line each
+      const lines = [...lineMap.values()].reverse(), first = lines[0][0];
+      const all = lines.flat(), n = all.length;
+      const row = el("div", "grp multi"); row.style.setProperty("--gc", partColor(first.exercise));
+      const head = el("div", "gh"); head.append(el("span", "nm", first.exercise), el("span", "tot", `${n} sets`));
+      row.append(head);
+      for (const items of lines) {
+        const e = items[0], line = el("div", "gl" + (e.status === "failed" ? " failed" : ""));
+        const x = el("button", "x", "✕"); x.setAttribute("aria-label", "Remove one set");
+        x.onclick = () => removeEntry("log", items[0]);
+        line.append(el("span", "dt", setText(e, items.length)), x); row.append(line);
+      }
+      list.append(row); continue;
+    }
+    const items = [...lineMap.values()][0];
     const e = items[0];
     const row = el("div", "grp" + (e.status === "failed" ? " failed" : ""));
     row.style.setProperty("--gc", partColor(e.exercise));
@@ -389,7 +416,7 @@ function renderDay(entries, prots) {
       const nm = el("span", "nm", "🚲 " + e.exercise); nm.append(el("span", "ride", rideExtra(e)));
       row.append(nm, el("span", "dt", rideText(e)));
     } else row.append(el("span", "nm", e.exercise),
-      el("span", "dt", `${e.amount} ${e.unit === "reps" ? "reps" : "sec"}${weightText(e)} · ${items.length} set${items.length === 1 ? "" : "s"}`));
+      el("span", "dt", setText(e, items.length)));
     const x = el("button", "x", "✕"); x.setAttribute("aria-label", isRide(e) ? "Remove this ride" : "Remove one set");
     x.onclick = () => removeEntry("log", items[0]);
     row.append(x); list.append(row);
@@ -753,7 +780,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rend
 // ---------------------------------------------------------------- updates
 // version.json on the site says which version is newest. Updating clears the saved copy
 // of the app's files and reloads; logged data (stored separately) is never touched.
-const APP_VERSION = "1.7";
+const APP_VERSION = "1.8";
 const isNewer = (a, b) => {
   const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {

@@ -1,4 +1,4 @@
 {
-  "version": "1.7",
-  "notes": "Bike rides: distance (mi/km), time and average speed"
+  "version": "1.8",
+  "notes": "One panel per exercise, with a line for each weight or rep count"
 }
