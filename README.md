@@ -12,6 +12,8 @@ stored on the phone only. Works offline once installed.
 - **Bike rides**: an exercise named like "Bike Ride" or "Cycling" asks for distance (mi or
   km) and time instead of reps, weight and sets. The day shows the distance, time, average
   speed and the month's ride count and total, and the calendar day gets a 🚲.
+- **Disc golf**: an exercise with "disc golf" in its name (e.g. "Disc Golf Round") puts a 🥏
+  on that calendar day and in its panel.
 - **Day panels**: one panel per exercise; sets with different reps or weights get their own
   line inside it, each with its own ✕.
 - **+ Protein**: grams for the selected day.

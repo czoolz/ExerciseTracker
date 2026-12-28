@@ -114,8 +114,8 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 .bikebox .tm span { color: var(--subtle); }
 .bikebox .tm button { width: 40px; height: 44px; border-radius: 6px; background: var(--surface); font-size: 20px; border: 1px solid var(--border); }
 .speed { margin-top: 10px; color: #9fd0ff; font-size: 14px; min-height: 18px; }
-.bike-badge { position: absolute; top: 2px; right: 3px; font-size: 11px; line-height: 1; }
-.star + .bike-badge, .bike-badge.with-star { right: 16px; }
+.acts { position: absolute; top: 2px; right: 3px; font-size: 11px; line-height: 1; display: flex; gap: 1px; }  /* 🚲 🥏 */
+.acts.with-star { right: 16px; }
 .ride { display: block; color: #9fd0ff; font-size: 12.5px; font-weight: 400; margin-top: 2px; }
 .exempty { color: var(--subtle); font-size: 13.5px; padding: 12px; }
 .row { display: flex; gap: 8px; align-items: center; }
@@ -154,7 +154,7 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 <div class="wd"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
 <div id="cal"></div>
 <div class="legend parts" id="partsLegend"></div>
-<div class="legend"><span id="legendMissed" hidden><span class="dot bad"></span>missed</span><span><span class="swatch"></span>6+ sets</span><span style="color:var(--gold)">★ 10+</span><span>🚲 bike ride</span><span style="color:var(--protein)">g protein</span><span style="color:var(--creatine)">g creatine</span></div>
+<div class="legend"><span id="legendMissed" hidden><span class="dot bad"></span>missed</span><span><span class="swatch"></span>6+ sets</span><span style="color:var(--gold)">★ 10+</span><span>🚲 bike ride</span><span>🥏 disc golf</span><span style="color:var(--protein)">g protein</span><span style="color:var(--creatine)">g creatine</span></div>
 <section id="dayPanel">
   <div id="dayTitle"></div>
   <div id="daySum"></div>
@@ -352,7 +352,9 @@ function render() {
       const done = es.filter(e => e.status === "completed").length, missed = es.length - done;
       if (done > 5) b.classList.add("busy");                          // more than 5 sets
       if (done >= 10) b.append(el("span", "star", "★"));              // 10 or more: gold star
-      if (es.some(e => isRide(e) && e.status === "completed")) b.append(el("span", "bike-badge" + (done >= 10 ? " with-star" : ""), "🚲"));
+      const ok = es.filter(e => e.status === "completed");
+      const acts = (ok.some(isRide) ? "🚲" : "") + (ok.some(e => isDiscGolf(e.exercise)) ? "🥏" : "");
+      if (acts) b.append(el("span", "acts" + (done >= 10 ? " with-star" : ""), acts));
       const dots = el("div", "dots");
       for (const p of dayDots(es.filter(e => e.status === "completed"))) { const d = el("span", "dot"); d.style.background = PARTS[p]; d.title = p; dots.append(d); }
       if (done > 4) dots.append(el("span", "more", "+" + (done - 4)));
@@ -398,7 +400,7 @@ function renderDay(entries, prots) {
       const lines = [...lineMap.values()].reverse(), first = lines[0][0];
       const all = lines.flat(), n = all.length;
       const row = el("div", "grp multi"); row.style.setProperty("--gc", partColor(first.exercise));
-      const head = el("div", "gh"); head.append(el("span", "nm", first.exercise), el("span", "tot", `${n} sets`));
+      const head = el("div", "gh"); head.append(el("span", "nm", nameWithIcon(first.exercise)), el("span", "tot", `${n} sets`));
       row.append(head);
       for (const items of lines) {
         const e = items[0], line = el("div", "gl" + (e.status === "failed" ? " failed" : ""));
@@ -415,7 +417,7 @@ function renderDay(entries, prots) {
     if (isRide(e)) {  // bike ride: distance, time, speed and how this month is going
       const nm = el("span", "nm", "🚲 " + e.exercise); nm.append(el("span", "ride", rideExtra(e)));
       row.append(nm, el("span", "dt", rideText(e)));
-    } else row.append(el("span", "nm", e.exercise),
+    } else row.append(el("span", "nm", nameWithIcon(e.exercise)),
       el("span", "dt", setText(e, items.length)));
     const x = el("button", "x", "✕"); x.setAttribute("aria-label", isRide(e) ? "Remove this ride" : "Remove one set");
     x.onclick = () => removeEntry("log", items[0]);
@@ -500,6 +502,8 @@ const weightText = e => e.weight != null ? ` @ ${fmtG(e.weight)} ${e.weight_unit
 // ---- bike rides: distance + time instead of reps, weight and sets
 const isBike = name => /\b(bike|biking|bicycl\w*|cycling|cycle|spin class|bike ride)\b/i.test(name || "");
 const isRide = e => e.distance != null;
+const isDiscGolf = name => /disc\s*golf|frisbee golf|frolf/i.test(name || "");
+const nameWithIcon = name => (isDiscGolf(name) ? "🥏 " : "") + name;
 function hmm(sec) {  // 4500 -> "1:15", 2700 -> "45 min"
   const m = Math.round(sec / 60), h = Math.floor(m / 60);
   return h ? `${h}:${String(m % 60).padStart(2, "0")}` : `${m} min`;
@@ -780,7 +784,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rend
 // ---------------------------------------------------------------- updates
 // version.json on the site says which version is newest. Updating clears the saved copy
 // of the app's files and reloads; logged data (stored separately) is never touched.
-const APP_VERSION = "1.8";
+const APP_VERSION = "1.9";
 const isNewer = (a, b) => {
   const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
