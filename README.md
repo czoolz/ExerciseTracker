@@ -14,6 +14,8 @@ stored on the phone only. Works offline once installed.
   speed and the month's ride count and total, and the calendar day gets a 🚲.
 - **Disc golf**: an exercise with "disc golf" in its name (e.g. "Disc Golf Round") puts a 🥏
   on that calendar day and in its panel.
+- **Eccentric / Chains**: tick either when logging; each has an optional weight. They show
+  in smaller text under the set, and sets with different extras get their own line.
 - **Day panels**: one panel per exercise; sets with different reps or weights get their own
   line inside it, each with its own ✕.
 - **+ Protein**: grams for the selected day.

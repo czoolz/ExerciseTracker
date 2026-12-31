@@ -126,6 +126,15 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 .stepper button { width: 44px; height: 44px; font-size: 22px; background: var(--surface); }
 .opt { color: #7d7d7d; font-size: 12px; }
 .clearw { color: var(--subtle); font-size: 13px; padding: 8px 4px; }
+/* Eccentric / Chains: a checkbox each, with a small optional weight when ticked */
+.mods { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.mod { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.mod label { display: flex; align-items: center; gap: 8px; font-size: 15px; min-width: 104px; }
+.mod input[type=checkbox] { width: 20px; height: 20px; accent-color: #9a9a9a; margin: 0; }
+.mod .modw { display: flex; align-items: center; gap: 5px; }
+.mod .modw input { width: 70px; height: 32px; font-size: 14px; padding: 4px 6px; text-align: center; }
+.mod .modw span { color: var(--subtle); font-size: 12px; }
+.modtxt { display: block; font-size: 11.5px; color: #a8a8a8; margin-top: 1px; }
 .stepper input { width: 64px; text-align: center; border: 0; border-radius: 0; background: var(--entry); height: 44px; }
 .go { display: grid; grid-template-columns: 1fr; margin-top: 16px; }
 .go button { padding: 15px; border-radius: 8px; font-weight: 700; font-size: 16px; color: #fff; }
@@ -137,7 +146,7 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 .menu-item { display: block; width: 100%; text-align: left; padding: 14px 4px; border-bottom: 1px solid var(--border); font-size: 16px; }
 .menu-item small { display: block; color: var(--subtle); font-size: 12.5px; margin-top: 2px; }
 #toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translate(-50%, 10px); background: #e6e6e6; color: #1a1a1a;
-  border-radius: 20px; padding: 9px 16px; font-size: 14px; opacity: 0; transition: .2s; z-index: 30; display: flex; gap: 14px; align-items: center; pointer-events: none; white-space: nowrap; }
+  border-radius: 20px; padding: 9px 16px; font-size: 14px; opacity: 0; transition: .2s; z-index: 30; display: flex; gap: 14px; align-items: center; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #toast button { color: #0b5cad; font-weight: 700; }
 </style>
@@ -209,6 +218,12 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
     <div class="stepper"><button data-step="weight" data-d="-1">−</button><input id="exWeight" type="number" inputmode="decimal" min="0" step="0.5" placeholder="—"><button data-step="weight" data-d="1">+</button></div>
     <div class="seg" id="wUnitSeg"><button data-w="lb" class="on">lb</button><button data-w="kg">kg</button></div>
     <button class="clearw" id="clearWeight">Clear</button>
+  </div>
+  <div class="mods">
+    <div class="mod"><label><input type="checkbox" id="modEcc"> Eccentric</label>
+      <span class="modw" id="eccBox" hidden><input id="eccWeight" type="number" inputmode="decimal" min="0" step="0.5" placeholder="—" aria-label="Eccentric weight"><span class="wu">lb</span><span>optional</span></span></div>
+    <div class="mod"><label><input type="checkbox" id="modChains"> Chains</label>
+      <span class="modw" id="chainBox" hidden><input id="chainWeight" type="number" inputmode="decimal" min="0" step="0.5" placeholder="—" aria-label="Chains weight"><span class="wu">lb</span><span>optional</span></span></div>
   </div>
   <div class="lbl">Sets</div>
   <div class="stepper" style="display:inline-flex"><button data-step="sets" data-d="-1">−</button><input id="exSets" type="number" inputmode="numeric" min="1" max="20" value="1"><button data-step="sets" data-d="1">+</button></div>
@@ -389,12 +404,16 @@ function renderDay(entries, prots) {
   for (const e of entries.slice().sort((a, b) => b.timestamp.localeCompare(a.timestamp) || (b.added || 0) - (a.added || 0))) {
     const pk = isRide(e) ? `ride|${e.id}` : e.exercise.toLowerCase();
     if (!panels.has(pk)) panels.set(pk, new Map());
-    const lk = `${e.amount}|${e.unit}|${e.status}|${e.weight ?? ""}|${e.weight_unit ?? ""}`;
+    const lk = `${e.amount}|${e.unit}|${e.status}|${e.weight ?? ""}|${e.weight_unit ?? ""}|${modsText(e)}`;
     const lines = panels.get(pk);
     if (!lines.has(lk)) lines.set(lk, []);
     lines.get(lk).push(e);
   }
-  const setText = (e, n) => `${e.amount} ${e.unit === "reps" ? "reps" : "sec"}${weightText(e)} · ${n} set${n === 1 ? "" : "s"}`;
+  const setText = (e, n) => {  // "15 reps @ 25 lb · 2 sets", with "Eccentric 10 lb · Chains" smaller below
+    const dt = el("span", "dt", `${e.amount} ${e.unit === "reps" ? "reps" : "sec"}${weightText(e)} · ${n} set${n === 1 ? "" : "s"}`);
+    const m = modsText(e); if (m) dt.append(el("span", "modtxt", m));
+    return dt;
+  };
   for (const [pk, lineMap] of panels) {
     if (lineMap.size > 1) {  // same exercise, different weights or reps: one panel, a line each
       const lines = [...lineMap.values()].reverse(), first = lines[0][0];
@@ -406,7 +425,7 @@ function renderDay(entries, prots) {
         const e = items[0], line = el("div", "gl" + (e.status === "failed" ? " failed" : ""));
         const x = el("button", "x", "✕"); x.setAttribute("aria-label", "Remove one set");
         x.onclick = () => removeEntry("log", items[0]);
-        line.append(el("span", "dt", setText(e, items.length)), x); row.append(line);
+        line.append(setText(e, items.length), x); row.append(line);
       }
       list.append(row); continue;
     }
@@ -418,7 +437,7 @@ function renderDay(entries, prots) {
       const nm = el("span", "nm", "🚲 " + e.exercise); nm.append(el("span", "ride", rideExtra(e)));
       row.append(nm, el("span", "dt", rideText(e)));
     } else row.append(el("span", "nm", nameWithIcon(e.exercise)),
-      el("span", "dt", setText(e, items.length)));
+      setText(e, items.length));
     const x = el("button", "x", "✕"); x.setAttribute("aria-label", isRide(e) ? "Remove this ride" : "Remove one set");
     x.onclick = () => removeEntry("log", items[0]);
     row.append(x); list.append(row);
@@ -497,8 +516,17 @@ function names() {  // saved list + everything logged on the phone, most recent 
   for (const n of db.exercises) if (!seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n);
   return [...seen.values()];
 }
-function setWUnit(u) { db.weightUnit = u; document.querySelectorAll("#wUnitSeg button").forEach(b => b.classList.toggle("on", b.dataset.w === u)); }
+function setWUnit(u) { db.weightUnit = u; document.querySelectorAll("#wUnitSeg button").forEach(b => b.classList.toggle("on", b.dataset.w === u)); document.querySelectorAll(".modw .wu").forEach(x => x.textContent = u); }
 const weightText = e => e.weight != null ? ` @ ${fmtG(e.weight)} ${e.weight_unit || "lb"}` : "";
+// "Eccentric 10 lb · Chains" (shown smaller under the set)
+function modsText(e) {
+  const u = e.weight_unit || "lb", part = (on, name, w) => on ? name + (w != null ? ` ${fmtG(w)} ${u}` : "") : "";
+  return [part(e.eccentric, "Eccentric", e.eccentric_weight), part(e.chains, "Chains", e.chains_weight)].filter(Boolean).join(" · ");
+}
+function setMods(ecc, eccW, chains, chainW) {
+  $("#modEcc").checked = !!ecc; $("#eccWeight").value = eccW != null ? eccW : ""; $("#eccBox").hidden = !ecc;
+  $("#modChains").checked = !!chains; $("#chainWeight").value = chainW != null ? chainW : ""; $("#chainBox").hidden = !chains;
+}
 // ---- bike rides: distance + time instead of reps, weight and sets
 const isBike = name => /\b(bike|biking|bicycl\w*|cycling|cycle|spin class|bike ride)\b/i.test(name || "");
 const isRide = e => e.distance != null;
@@ -552,7 +580,8 @@ function applyLast(name) {  // amount, unit and weight from last time
     $("#exAmount").value = l.amount; setUnit(l.unit);
     $("#exWeight").value = l.weight != null ? l.weight : "";  // same weight as last time
     if (l.weight_unit) setWUnit(l.weight_unit);
-  } else $("#exWeight").value = "";
+    setMods(l.eccentric, l.eccentric_weight, l.chains, l.chains_weight);  // same as last time
+  } else { $("#exWeight").value = ""; setMods(false, null, false, null); }
 }
 function pick(name) {
   $("#exName").value = name; exFilter = "";
@@ -570,7 +599,8 @@ function lastText(name) {  // "20 reps @ 25 lb · Dec 12", or where the name cam
   const d = fromIso(l.date);
   const when = l.date === todayIso() ? "today" : `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
   if (isRide(l)) return `Last: ${rideText(l)} · ${when}`;
-  return `Last: ${l.amount} ${l.unit === "reps" ? "reps" : "sec"}${weightText(l)} · ${when}`;
+  const m = modsText(l);
+  return `Last: ${l.amount} ${l.unit === "reps" ? "reps" : "sec"}${weightText(l)}${m ? ` · ${m}` : ""} · ${when}`;
 }
 let exFilter = "";  // only what's being typed narrows the list (not a picked or prefilled name)
 function renderExList() {  // every exercise, most recent first
@@ -594,7 +624,7 @@ function renderExList() {  // every exercise, most recent first
 }
 function clearExForm() {
   $("#exName").value = ""; exFilter = ""; $("#exAmount").value = 10; setUnit("reps");
-  $("#exWeight").value = ""; $("#exSets").value = 1; updateLogLabel();
+  $("#exWeight").value = ""; $("#exSets").value = 1; updateLogLabel(); setMods(false, null, false, null);
   $("#bkDist").value = ""; $("#bkH").value = ""; $("#bkM").value = "";
   $("#exErr").textContent = ""; syncPart(); syncMode(); renderExList(); $("#exList").scrollTop = 0;
   $("#exName").focus();
@@ -627,6 +657,8 @@ document.querySelectorAll("#unitSeg button").forEach(b => b.onclick = () => setU
 document.querySelectorAll("#wUnitSeg button").forEach(b => b.onclick = () => { setWUnit(b.dataset.w); save(); });
 setWUnit(db.weightUnit || "lb");
 $("#clearWeight").onclick = () => { $("#exWeight").value = ""; };
+$("#modEcc").onchange = () => { $("#eccBox").hidden = !$("#modEcc").checked; if ($("#modEcc").checked) $("#eccWeight").focus(); };
+$("#modChains").onchange = () => { $("#chainBox").hidden = !$("#modChains").checked; if ($("#modChains").checked) $("#chainWeight").focus(); };
 document.querySelectorAll("#dUnitSeg button").forEach(b => b.onclick = () => { setDUnit(b.dataset.du); save(); });
 setDUnit(db.distUnit || "mi");
 ["#bkDist", "#bkH", "#bkM"].forEach(id => $(id).addEventListener("input", updateSpeed));
@@ -673,14 +705,23 @@ function logEx(status) {
   const weight = wRaw === "" ? null : Math.round(parseFloat(wRaw) * 100) / 100;
   if (weight !== null && !(weight > 0 && weight <= 2000)) { $("#exErr").textContent = "Weight must be empty or 0–2000"; return; }
   const wunit = db.weightUnit || "lb";
+  const modW = id => { const r = $(id).value.trim(); return r === "" ? null : Math.round(parseFloat(r) * 100) / 100; };
+  const mods = {};
+  for (const [box, key, id, label] of [["#modEcc", "eccentric", "#eccWeight", "Eccentric"], ["#modChains", "chains", "#chainWeight", "Chains"]]) {
+    if (!$(box).checked) continue;
+    const w = modW(id);
+    if (w !== null && !(w > 0 && w <= 2000)) { $("#exErr").textContent = `${label} weight must be empty or 0–2000`; return; }
+    mods[key] = true; if (w !== null) { mods[key + "_weight"] = w; mods.weight_unit = wunit; }
+  }
   const known = names().find(n => n.toLowerCase() === name.toLowerCase()) || name;  // keep one spelling
   if (sheetPart !== partOf(known)) db.groups[known.toLowerCase()] = sheetPart;  // body part you picked
   const stamp = stampFor(selected), now = Date.now();
   for (let i = 0; i < sets; i++)
     db.log.push(Object.assign({id: uid(), timestamp: stamp, date: selected, exercise: known, amount, unit, status, added: now},
-                              weight !== null ? {weight, weight_unit: wunit} : {}));
+                              weight !== null ? {weight, weight_unit: wunit} : {}, mods));
   save(); askPersist(); closeSheet(); render();
-  toast(`Logged: ${known}${weight !== null ? ` @ ${fmtG(weight)} ${wunit}` : ""} · ${sets} set${sets === 1 ? "" : "s"}`);
+  const mt = modsText(Object.assign({weight_unit: wunit}, mods));
+  toast(`Logged: ${known}${weight !== null ? ` @ ${fmtG(weight)} ${wunit}` : ""}${mt ? ` · ${mt}` : ""} · ${sets} set${sets === 1 ? "" : "s"}`);
 }
 $("#doneBtn").onclick = () => logEx("completed");
 function updateLogLabel() {  // "Log 3 sets"
@@ -784,7 +825,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rend
 // ---------------------------------------------------------------- updates
 // version.json on the site says which version is newest. Updating clears the saved copy
 // of the app's files and reloads; logged data (stored separately) is never touched.
-const APP_VERSION = "1.9";
+const APP_VERSION = "1.10";
 const isNewer = (a, b) => {
   const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
