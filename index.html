@@ -74,7 +74,8 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
 .crea { margin-top: 8px; border-left: 3px solid var(--creatine); padding: 6px 10px; background: var(--card); }
 .crea .top { display: flex; align-items: center; gap: 8px; }
 .crea b { color: var(--creatine); flex: 1; }
-.crea .add { background: #1f3b39; color: var(--creatine); border-radius: 6px; padding: 7px 12px; font-weight: 700; }
+.crea .add { background: #1f3b39; color: var(--creatine); border-radius: 6px; padding: 4px 8px; font-size: 13px; font-weight: 700; min-height: 32px; }
+.crea .top { gap: 6px; }
 .cchip { background: #1f3b39; color: var(--creatine); border-radius: 12px; padding: 3px 4px 3px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 2px; }
 .cchip button { color: var(--subtle); font-size: 12px; padding: 0 6px; }
 .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 2px; background: #24402b; border: 1px solid #3c6b47; vertical-align: -1px; margin-right: 4px; }
@@ -170,7 +171,7 @@ header h1 { flex: 1; text-align: center; font-size: 19px; font-weight: 600; marg
   <div id="dayList"></div>
   <div class="prot"><b id="protTotal"></b><div class="pchips" id="protChips"></div></div>
   <div class="crea">
-    <div class="top"><b id="creaTotal"></b><button class="add" data-c="5">+5 g</button><button class="add" data-c="10">+10 g</button></div>
+    <div class="top"><b id="creaTotal"></b><button class="add" data-c="2.5">+2.5 g</button><button class="add" data-c="5">+5 g</button><button class="add" data-c="10">+10 g</button></div>
     <div class="pchips" id="creaChips"></div>
   </div>
 </section>
@@ -478,7 +479,7 @@ function addCreatine(grams) {
     return;
   }
   db.creatine.push({id: uid(), timestamp: stampFor(selected), date: selected, grams, added: Date.now()});
-  save(); askPersist(); render(); toast(`Added ${grams} g creatine`);
+  save(); askPersist(); render(); toast(`Added ${fmtG(grams)} g creatine`);
 }
 document.querySelectorAll(".crea .add").forEach(b => b.onclick = () => addCreatine(+b.dataset.c));
 
@@ -825,7 +826,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rend
 // ---------------------------------------------------------------- updates
 // version.json on the site says which version is newest. Updating clears the saved copy
 // of the app's files and reloads; logged data (stored separately) is never touched.
-const APP_VERSION = "1.10";
+const APP_VERSION = "1.11";
 const isNewer = (a, b) => {
   const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {

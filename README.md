@@ -19,7 +19,7 @@ stored on the phone only. Works offline once installed.
 - **Day panels**: one panel per exercise; sets with different reps or weights get their own
   line inside it, each with its own ✕.
 - **+ Protein**: grams for the selected day.
-- **Creatine**: +5 g or +10 g for the selected day (at most 10 g a day).
+- **Creatine**: +2.5 g, +5 g or +10 g for the selected day (at most 10 g a day).
 - **Calendar**: days with more than 5 sets turn green; 10 or more get a gold ★.
 - **Body-part colors**: exercises and calendar dots are colored Legs (green), Arms (sky
   blue), Shoulders (orange), Back (blue), Core (yellow), Chest (red), Other (gray). The
